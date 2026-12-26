@@ -42,7 +42,7 @@ final class UVDayTests: XCTestCase {
         for hour in [9.0, 13.5] {
             let protection = try XCTUnwrap(metrics(day, at: hour)["uvHours"])
             XCTAssertEqual(protection.value, span(10, 16))
-            XCTAssertEqual(protection.detail, "Peak 6 at \(clock(13))")
+            XCTAssertEqual(protection.detail, "Peak 6 · \(clock(13))")
             XCTAssertEqual(protection.tint, "orange")
             XCTAssertNil(protection.numericValue)
             XCTAssertEqual(protection.expiresAt, date(24))
@@ -52,11 +52,11 @@ final class UVDayTests: XCTestCase {
     func testSpanThatHasEndedSaysSoAndNamesTomorrow() throws {
         let protection = try XCTUnwrap(metrics(try forecast(sunnyDay), at: 16)["uvHours"])
         XCTAssertEqual(protection.value, "None")
-        XCTAssertEqual(protection.detail, "Below 3 rest of today")
+        XCTAssertEqual(protection.detail, "Below 3 now")
         XCTAssertEqual(protection.tint, "green")
 
         let later = metrics(try forecast(sunnyDay, nextDay), at: 16)["uvHours"]
-        XCTAssertEqual(later?.detail, "Below 3 rest of today · tomorrow \(span(11, 15))")
+        XCTAssertEqual(later?.detail, "Below 3 now · tomorrow \(span(11, 15))")
     }
 
     func testDayWithoutProtectionHours() throws {
@@ -91,7 +91,7 @@ final class UVDayTests: XCTestCase {
         let stepped = try XCTUnwrap(entry.metrics(at: date(24.25), locale: locale))
         let protection = try XCTUnwrap(stepped.first { $0.id == "uvHours" })
         XCTAssertEqual(protection.value, span(35, 39))
-        XCTAssertEqual(protection.detail, "Peak 4 at \(clock(36))")
+        XCTAssertEqual(protection.detail, "Peak 4 · \(clock(36))")
         XCTAssertEqual(stepped.first { $0.id == "uv" }?.hourly?.first?.startsAt, date(35))
     }
 

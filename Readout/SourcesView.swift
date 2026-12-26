@@ -82,6 +82,8 @@ private struct SourceRow: View {
     let source: DataSource
     let connect: () -> Void
 
+    @ScaledMetric(relativeTo: .body) private var iconWidth: CGFloat = 28
+
     private var activity: ConnectorManager.Activity { connectorManager.activity(for: source) }
 
     /// The one thing on the source's page that needs a hand, if any.
@@ -108,8 +110,16 @@ private struct SourceRow: View {
         .frame(minHeight: 34)
     }
 
+    /// Not a `Label`: a list lays those out itself, and one measured at its
+    /// ideal width loses its text.
     private var name: some View {
-        Label(source.displayName, systemImage: source.symbol)
+        HStack(spacing: 12) {
+            Image(systemName: source.symbol)
+                .foregroundStyle(.tint)
+                .frame(width: iconWidth)
+                .accessibilityHidden(true)
+            Text(source.displayName)
+        }
     }
 
     @ViewBuilder

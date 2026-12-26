@@ -531,12 +531,13 @@ enum WeatherSnapshotBuilder {
         let todaySpan = span(today)
         if let todaySpan, todaySpan.end > now {
             value = text(todaySpan)
-            detail = "Peak \(Int(peakValue.rounded())) at \(peak.start.formatted(date: .omitted, time: .shortened))"
+            // Narrow tiles show only the part before the dot.
+            detail = "Peak \(Int(peakValue.rounded())) · \(peak.start.formatted(date: .omitted, time: .shortened))"
             tint = UVLevel(index: peakValue).tint
         } else {
             value = "None"
             detail = joined([
-                todaySpan == nil ? "Below 3 today" : "Below 3 rest of today",
+                todaySpan == nil ? "Below 3 today" : "Below 3 now",
                 span(tomorrow).map { "tomorrow \(text($0))" }
             ])
             tint = "green"

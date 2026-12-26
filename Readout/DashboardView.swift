@@ -418,10 +418,12 @@ struct WarningLabel: View {
     }
 
     var body: some View {
-        Label {
+        // Not a `Label`, which loses its text in a list row that measures it.
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .foregroundStyle(iconColor)
+                .accessibilityHidden(true)
             Text(message).foregroundStyle(Color.primary)
-        } icon: {
-            Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(iconColor)
         }
         .fixedSize(horizontal: false, vertical: true)
     }

@@ -206,6 +206,8 @@ private struct MetricTileView: View {
                     UVDayBars(hours: hourly, now: context.now, scale: scale)
                         .frame(maxWidth: 140 * scale)
                         .frame(height: valueSize * 0.72)
+                        // Keeps the last bar clear of the tile beside this one.
+                        .padding(.trailing, 6 * scale)
                 }
             }
             if !detail.isEmpty {

@@ -165,7 +165,7 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
     static let defaults: [DashboardMetric] = [
         .init(id: "temperature", source: .weather, title: "Now", value: "14°", detail: "Partly cloudy · 17° / 9°", symbol: "cloud.sun.fill", tint: "orange", numericValue: 14, rangeLow: 9, rangeHigh: 17),
         .init(id: "uv", source: .weather, title: "UV index", value: "5", detail: "Moderate · peak 6 at 13:00", symbol: "sun.max.fill", tint: "yellow", numericValue: 5, targetValue: 11, hourly: sampleUVHours),
-        .init(id: "uvHours", source: .weather, title: "UV 3+ hours", value: "9–17", detail: "Peak 6 at 13:00", symbol: "sun.max", tint: "orange"),
+        .init(id: "uvHours", source: .weather, title: "UV 3+ hours", value: "9–17", detail: "Peak 6 · 13:00", symbol: "sun.max", tint: "orange"),
         .init(id: "rain", source: .weather, title: "Rain today", value: "2.4 mm", detail: "60% · most likely 15:00", symbol: "drop.fill", tint: "blue", numericValue: 2.4),
         .init(id: "tomorrow", source: .weather, title: "Tomorrow", value: "12°", detail: "Rain · 15° / 8°", symbol: "cloud.rain.fill", tint: "teal", numericValue: 12),
         .init(id: "feelsLike", source: .weather, title: "Feels like", value: "12°", detail: "Actual 14°", symbol: "thermometer.medium", tint: "orange", numericValue: 12),

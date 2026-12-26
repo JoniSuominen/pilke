@@ -109,15 +109,8 @@ struct LayoutEditorView: View {
             messageLine
             List {
                 Section {
-                    HStack {
-                        Button { openAddSheet() } label: { Label("Add tile", systemImage: "plus") }
-                            .disabled(addableItems.isEmpty)
-                        Spacer()
-                        Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
-                            .disabled(history.isEmpty)
-                    }
-                    // Without a style each button would take taps on the whole row.
-                    .buttonStyle(.borderless)
+                    Button { openAddSheet() } label: { Label("Add tile", systemImage: "plus") }
+                        .disabled(addableItems.isEmpty)
                 }
                 if let tile = selectedTile { selectedTileControls(tile) }
                 Section("Style") {
@@ -143,6 +136,12 @@ struct LayoutEditorView: View {
         .onPreferenceChange(AvailableWidthKey.self) { availableWidth = $0 }
         .navigationTitle(design.name.isEmpty ? "Layout" : design.name)
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                    .disabled(history.isEmpty)
+            }
+        }
         .onChange(of: design) { oldValue, newValue in
             record(oldValue, before: newValue)
             WidgetDesignStore.save(newValue)
