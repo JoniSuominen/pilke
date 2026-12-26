@@ -182,6 +182,8 @@ struct WidgetDesign: Codable, Identifiable, Hashable {
         let wide = min(3, canvas.columns)
         let sizes: [(width: Int, height: Int)]
         switch metricID {
+        // A time span needs two columns to stay readable.
+        case "uvHours": sizes = [(2, 1), (1, 1)]
         case "nextEvent": sizes = [(wide, 1), (2, 1), (1, 1)]
         case "agenda": sizes = [(wide, 3), (wide, 2), (2, 2), (wide, 1), (2, 1), (1, 1)]
         default: sizes = [(1, 1)]

@@ -7,6 +7,7 @@ extension WidgetMetricChoice: AppEnum {
         [
             .automatic: "Automatic",
             .uv: "UV index",
+            .uvHours: "UV 3+ hours",
             .temperature: "Temperature",
             .rain: "Rain today",
             .tomorrow: "Tomorrow",

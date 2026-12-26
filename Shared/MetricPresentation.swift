@@ -358,6 +358,24 @@ enum WeatherFormat {
         }
     }
 
+    /// "10–16", or "10–4 PM" on a 12-hour clock: short enough for a tile's value.
+    static func hourSpan(_ start: Date, _ end: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
+        // Quoted words in the pattern are literal text, so an "a" there is not AM/PM.
+        let pattern = DateFormatter.dateFormat(fromTemplate: "j", options: 0, locale: locale) ?? ""
+        let isTwelveHour = pattern.components(separatedBy: "'").enumerated()
+            .contains { $0.offset % 2 == 0 && $0.element.contains("a") }
+        func clock(_ date: Date) -> String {
+            let parts = calendar.dateComponents([.hour, .minute], from: date)
+            let hour = parts.hour ?? 0
+            let shownHour = isTwelveHour ? (hour + 11) % 12 + 1 : hour
+            let minute = parts.minute ?? 0
+            return minute == 0 ? "\(shownHour)" : "\(shownHour):\(minute < 10 ? "0" : "")\(minute)"
+        }
+        let span = "\(clock(start))–\(clock(end))"
+        guard isTwelveHour else { return span }
+        return "\(span) \(calendar.component(.hour, from: end) < 12 ? "AM" : "PM")"
+    }
+
     /// "N", "NE", … for the direction the wind blows from.
     static func compass(_ degrees: Double) -> String {
         let points = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]

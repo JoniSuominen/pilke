@@ -19,6 +19,7 @@ enum MetricCatalog {
     static let all: [MetricDescriptor] = [
         .init(id: "temperature", name: "Temperature", source: .weather, symbol: "thermometer.medium"),
         .init(id: "uv", name: "UV index", source: .weather, symbol: "sun.max.fill", shortLabel: "UV"),
+        .init(id: "uvHours", name: "UV 3+ hours", source: .weather, symbol: "sun.max", shortLabel: "UV 3+"),
         .init(id: "rain", name: "Rain today", source: .weather, symbol: "drop.fill"),
         .init(id: "tomorrow", name: "Tomorrow", source: .weather, symbol: "calendar", shortLabel: "TMRW"),
         .init(id: "feelsLike", name: "Feels like", source: .weather, symbol: "thermometer.medium", shortLabel: "FEELS"),
@@ -64,7 +65,7 @@ enum MetricCatalog {
 
     /// Lock Screen widgets set to Automatic show the first available metric.
     static let automaticPriority = ["uv", "temperature", "nextEvent", "readiness", "steps", "sleep", "heart", "hrv", "heartRate", "walkingHeartRate", "rain", "tomorrow",
-                                    "feelsLike", "wind", "airQuality", "humidity", "sun", "activeEnergy", "exercise", "distance", "workout",
+                                    "feelsLike", "wind", "airQuality", "humidity", "sun", "uvHours", "activeEnergy", "exercise", "distance", "workout",
                                     "ouraSleepScore", "ouraActivityScore", "ouraOvernightHRV", "ouraLowestHeartRate", "ouraTemperature",
                                     "ouraStress", "ouraResilience", "ouraSpO2", "ouraDeepSleep", "ouraRemSleep", "ouraEfficiency",
                                     "ouraBedtime", "ouraBreathingRate", "ouraCardioAge", "ouraVO2Max", "ouraSteps", "ouraActiveCalories"]
@@ -73,6 +74,7 @@ enum MetricCatalog {
 enum WidgetMetricChoice: String, CaseIterable, Identifiable {
     case automatic
     case uv
+    case uvHours
     case temperature
     case rain
     case tomorrow

@@ -82,7 +82,7 @@ final class WidgetPrivacyTests: XCTestCase {
 
     func testMetricChoicesUseStableCacheIDsAndAutomaticNeedsNoPrimary() {
         let choices: [(WidgetMetricChoice, String)] = [
-            (.automatic, ""), (.uv, "uv"), (.temperature, "temperature"), (.rain, "rain"), (.tomorrow, "tomorrow"),
+            (.automatic, ""), (.uv, "uv"), (.uvHours, "uvHours"), (.temperature, "temperature"), (.rain, "rain"), (.tomorrow, "tomorrow"),
             (.readiness, "readiness"), (.sleep, "sleep"), (.steps, "steps"), (.heart, "heart"),
             (.heartRate, "heartRate"), (.hrv, "hrv"), (.walkingHeartRate, "walkingHeartRate"), (.nextEvent, "nextEvent"),
             (.feelsLike, "feelsLike"), (.wind, "wind"), (.humidity, "humidity"), (.sun, "sun"), (.airQuality, "airQuality"),

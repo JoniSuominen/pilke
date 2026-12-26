@@ -35,6 +35,12 @@ struct AgendaItem: Codable, Hashable {
     let title: String?
 }
 
+/// One hour of a value that moves through the day, for the small bar chart.
+struct HourlyValue: Codable, Hashable {
+    let startsAt: Date
+    let value: Double
+}
+
 struct DashboardMetric: Codable, Identifiable, Hashable {
     let id: String
     let source: DataSource
@@ -66,6 +72,9 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
     /// The day's lowest and highest value, for a metric that moves within one.
     let rangeLow: Double?
     let rangeHigh: Double?
+    /// Hour-by-hour values for tiles with room to draw them. Optional so
+    /// snapshots saved before it existed still decode.
+    let hourly: [HourlyValue]?
 
     var originLabel: String {
         origin ?? (source == .weather ? "Open-Meteo" : source.displayName)
@@ -111,7 +120,8 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         origin: String? = nil,
         items: [AgendaItem]? = nil,
         rangeLow: Double? = nil,
-        rangeHigh: Double? = nil
+        rangeHigh: Double? = nil,
+        hourly: [HourlyValue]? = nil
     ) {
         self.id = id
         self.source = source
@@ -130,6 +140,7 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         self.items = items
         self.rangeLow = rangeLow
         self.rangeHigh = rangeHigh
+        self.hourly = hourly
     }
 
     /// A normalized, finite goal or score. Metrics without a meaningful target
@@ -141,11 +152,20 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         return min(numericValue / targetValue, 1)
     }
 
+    /// A sample day around the current hour, so previews show past and coming bars.
+    private static var sampleUVHours: [HourlyValue] {
+        let thisHour = (Date.now.timeIntervalSince1970 / 3600).rounded(.down) * 3600
+        return [0.5, 1, 2, 3, 4, 4.6, 5, 6, 5, 4, 3, 2, 1, 0.5].enumerated().map { index, value in
+            HourlyValue(startsAt: Date(timeIntervalSince1970: thisHour + Double(index - 6) * 3600), value: value)
+        }
+    }
+
     /// Illustrative data for WidgetKit placeholders and previews only. Details
     /// read exactly like live ones, so previews promise nothing the app lacks.
     static let defaults: [DashboardMetric] = [
         .init(id: "temperature", source: .weather, title: "Now", value: "14°", detail: "Partly cloudy · 17° / 9°", symbol: "cloud.sun.fill", tint: "orange", numericValue: 14, rangeLow: 9, rangeHigh: 17),
-        .init(id: "uv", source: .weather, title: "UV index", value: "5", detail: "Moderate · peak 6 at 13:00", symbol: "sun.max.fill", tint: "yellow", numericValue: 5, targetValue: 11),
+        .init(id: "uv", source: .weather, title: "UV index", value: "5", detail: "Moderate · peak 6 at 13:00", symbol: "sun.max.fill", tint: "yellow", numericValue: 5, targetValue: 11, hourly: sampleUVHours),
+        .init(id: "uvHours", source: .weather, title: "UV 3+ hours", value: "9–17", detail: "Peak 6 at 13:00", symbol: "sun.max", tint: "orange"),
         .init(id: "rain", source: .weather, title: "Rain today", value: "2.4 mm", detail: "60% · most likely 15:00", symbol: "drop.fill", tint: "blue", numericValue: 2.4),
         .init(id: "tomorrow", source: .weather, title: "Tomorrow", value: "12°", detail: "Rain · 15° / 8°", symbol: "cloud.rain.fill", tint: "teal", numericValue: 12),
         .init(id: "feelsLike", source: .weather, title: "Feels like", value: "12°", detail: "Actual 14°", symbol: "thermometer.medium", tint: "orange", numericValue: 12),

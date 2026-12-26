@@ -196,9 +196,18 @@ private struct MetricTileView: View {
                 }
                 .lineLimit(1)
             }
-            Text(value)
-                .font(.system(size: valueSize, weight: .semibold, design: .rounded))
-                .lineLimit(1).minimumScaleFactor(0.5)
+            HStack(alignment: .firstTextBaseline, spacing: 8 * scale) {
+                Text(value)
+                    .font(.system(size: valueSize, weight: .semibold, design: .rounded))
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .layoutPriority(1)
+                // Beside the value, so the tile gets no taller.
+                if showsIndicator, let hourly = metric?.hourly {
+                    UVDayBars(hours: hourly, now: context.now, scale: scale)
+                        .frame(maxWidth: 140 * scale)
+                        .frame(height: valueSize * 0.72)
+                }
+            }
             if !detail.isEmpty {
                 Text(detail)
                     .font(.system(size: 10.5 * scale))
@@ -338,7 +347,38 @@ private struct MetricTileView: View {
             }
             return (["Agenda"] + lines).joined(separator: ", ")
         }
-        return [title, value, detail].filter { !$0.isEmpty }.joined(separator: ", ")
+        let text = [title, value, detail].filter { !$0.isEmpty }.joined(separator: ", ")
+        // VoiceOver does not reliably read the dash in a time span as "to".
+        return descriptor.id == "uvHours" ? text.replacingOccurrences(of: "–", with: " to ") : text
+    }
+}
+
+/// Today's UV hour by hour, past hours faded. Height carries the level and
+/// color only repeats it. The value and detail speak, so VoiceOver skips it.
+private struct UVDayBars: View {
+    let hours: [HourlyValue]
+    let now: Date
+    let scale: CGFloat
+
+    @Environment(\.widgetAppearanceStyle) private var appearance
+
+    var body: some View {
+        // Full height is at least High, so a weak day does not look like a strong one.
+        let top = max(6, hours.map(\.value).max() ?? 0)
+        GeometryReader { proxy in
+            HStack(alignment: .bottom, spacing: 2 * scale) {
+                ForEach(hours, id: \.startsAt) { hour in
+                    RoundedRectangle(cornerRadius: 1 * scale)
+                        .fill(appearance.tint(named: UVLevel(index: hour.value).tint))
+                        .frame(maxWidth: 8 * scale)
+                        .frame(height: max(2 * scale, proxy.size.height * CGFloat(hour.value / top)))
+                        .opacity(hour.startsAt.addingTimeInterval(60 * 60) <= now ? 0.3 : 1)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height, alignment: .bottomLeading)
+        }
+        .widgetAccentable()
+        .accessibilityHidden(true)
     }
 }
 

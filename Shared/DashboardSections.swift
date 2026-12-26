@@ -38,7 +38,7 @@ enum DashboardCategory: String, CaseIterable, Identifiable {
     var metricIDs: [String] {
         switch self {
         case .weather:
-            return ["temperature", "feelsLike", "rain", "wind", "uv", "humidity", "airQuality", "sun", "tomorrow"]
+            return ["temperature", "feelsLike", "rain", "wind", "uv", "uvHours", "humidity", "airQuality", "sun", "tomorrow"]
         case .recovery:
             return ["readiness", "sleep", "ouraSleepScore", "ouraDeepSleep", "ouraRemSleep", "ouraEfficiency",
                     "ouraBedtime", "ouraTemperature", "ouraStress", "ouraResilience"]

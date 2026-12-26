@@ -290,7 +290,7 @@ final class WeatherSnapshotTests: XCTestCase {
         let now = Date(timeIntervalSince1970: today + 10 * 3600 + 600)
         let metrics = Dictionary(uniqueKeysWithValues: WeatherSnapshotBuilder.metrics(from: forecast, now: now).map { ($0.id, $0) })
 
-        XCTAssertEqual(Set(metrics.keys), ["temperature", "uv", "rain", "tomorrow"])
+        XCTAssertEqual(Set(metrics.keys), ["temperature", "uv", "uvHours", "rain", "tomorrow"])
         XCTAssertTrue(metrics.values.allSatisfy { $0.source == .weather })
         XCTAssertTrue(metrics.values.allSatisfy { $0.expiresAt == Date(timeIntervalSince1970: tomorrow) },
                       "Today's forecast expires at the location's midnight")

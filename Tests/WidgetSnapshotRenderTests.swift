@@ -21,6 +21,7 @@ final class WidgetSnapshotRenderTests: XCTestCase {
         }
         let samples: [(String, WidgetDesign)] = WidgetDesign.starters.map { ("starter", $0) } + [
             ("formats", Self.formatsDesign),
+            ("uvday", Self.uvDayDesign),
             ("dense", Self.denseSmallDesign),
             ("hearts", Self.heartsDesign)
         ] + styled
@@ -66,6 +67,14 @@ final class WidgetSnapshotRenderTests: XCTestCase {
         WidgetTile(metricID: "tomorrow", column: 0, row: 3, width: 2),
         WidgetTile(metricID: "heart", column: 2, row: 3),
         WidgetTile(metricID: WidgetTile.syncID, column: 3, row: 3)
+    ])
+
+    /// The UV bars in both styles beside the protection hours tile.
+    private static let uvDayDesign = WidgetDesign(id: "uvday", name: "UV day", canvas: .medium, tiles: [
+        WidgetTile(metricID: "uv", column: 0, row: 0, width: 2, height: 2),
+        WidgetTile(metricID: "uv", column: 2, row: 0, width: 2, height: 2, style: .valueOnly),
+        WidgetTile(metricID: "uvHours", column: 0, row: 2, width: 2),
+        WidgetTile(metricID: "uvHours", column: 2, row: 2)
     ])
 
     /// Metrics that share a heart symbol, in one-cell tiles.

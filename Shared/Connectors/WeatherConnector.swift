@@ -327,6 +327,7 @@ enum WeatherSnapshotBuilder {
         let today = hours.filter { $0.start >= todayStart && $0.start < tomorrowStart }
         // An hour that has started is still upcoming until it ends.
         let upcomingToday = today.filter { $0.start.addingTimeInterval(60 * 60) > now }
+        let tomorrow = hours.filter { $0.start >= tomorrowStart && $0.start < tomorrowEnd }
 
         var metrics: [DashboardMetric] = []
 
@@ -375,8 +376,13 @@ enum WeatherSnapshotBuilder {
                 targetValue: 11,
                 observedAt: observedAt,
                 // "Today" and "tomorrow" shift at the location's midnight.
-                expiresAt: tomorrowStart
+                expiresAt: tomorrowStart,
+                hourly: uvBars(today: today, now: now)
             ))
+        }
+
+        if let uvHours = uvHoursMetric(today: today, tomorrow: tomorrow, now: now, locale: locale, observedAt: observedAt, expiresAt: tomorrowStart) {
+            metrics.append(uvHours)
         }
 
         let rain = element(daily.precipitationSum, 0)
@@ -410,9 +416,7 @@ enum WeatherSnapshotBuilder {
             ))
         }
 
-        let tomorrowTemperatures = hours
-            .filter { $0.start >= tomorrowStart && $0.start < tomorrowEnd }
-            .compactMap(\.temperature)
+        let tomorrowTemperatures = tomorrow.compactMap(\.temperature)
         let tomorrowHigh = element(daily.temperatureMax, 1)
         let tomorrowLow = element(daily.temperatureMin, 1)
         let tomorrowAverage = tomorrowTemperatures.isEmpty
@@ -492,6 +496,62 @@ enum WeatherSnapshotBuilder {
         }
 
         return metrics
+    }
+
+    /// Today's hours from the first to the last with any UV worth drawing. Nil
+    /// once they are over, or when they are too few to show a shape.
+    private static func uvBars(today: [Hour], now: Date) -> [HourlyValue]? {
+        func counts(_ hour: Hour) -> Bool { (hour.uvIndex ?? 0) >= 0.5 }
+        guard let first = today.firstIndex(where: counts),
+              let last = today.lastIndex(where: counts),
+              last - first >= 2,
+              today[last].start.addingTimeInterval(60 * 60) > now else { return nil }
+        return today[first...last].map { HourlyValue(startsAt: $0.start, value: $0.uvIndex ?? 0) }
+    }
+
+    /// When UV is high enough today to call for protection. It reads the whole
+    /// day, not only the hours left, so the value stays put as the day goes on.
+    private static func uvHoursMetric(today: [Hour], tomorrow: [Hour], now: Date, locale: Locale, observedAt: Date, expiresAt: Date) -> DashboardMetric? {
+        /// From the first protected hour to the end of the last; short dips stay inside.
+        func span(_ hours: [Hour]) -> (start: Date, end: Date)? {
+            // Where UVLevel starts Moderate.
+            let protected = hours.filter { ($0.uvIndex ?? 0) >= 2.5 }
+            guard let first = protected.first, let last = protected.last else { return nil }
+            return (first.start, last.start.addingTimeInterval(60 * 60))
+        }
+        func text(_ span: (start: Date, end: Date)) -> String {
+            WeatherFormat.hourSpan(span.start, span.end, locale: locale)
+        }
+        guard let peak = today.filter({ $0.uvIndex != nil }).max(by: { ($0.uvIndex ?? 0) < ($1.uvIndex ?? 0) }),
+              let peakValue = peak.uvIndex else { return nil }
+
+        let value: String
+        let detail: String
+        let tint: String
+        let todaySpan = span(today)
+        if let todaySpan, todaySpan.end > now {
+            value = text(todaySpan)
+            detail = "Peak \(Int(peakValue.rounded())) at \(peak.start.formatted(date: .omitted, time: .shortened))"
+            tint = UVLevel(index: peakValue).tint
+        } else {
+            value = "None"
+            detail = joined([
+                todaySpan == nil ? "Below 3 today" : "Below 3 rest of today",
+                span(tomorrow).map { "tomorrow \(text($0))" }
+            ])
+            tint = "green"
+        }
+        return DashboardMetric(
+            id: "uvHours",
+            source: .weather,
+            title: "UV 3+ hours",
+            value: value,
+            detail: detail,
+            symbol: "sun.max",
+            tint: tint,
+            observedAt: observedAt,
+            expiresAt: expiresAt
+        )
     }
 
     /// The next sunrise or sunset as the value, the one after it as the detail.

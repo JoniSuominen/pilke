@@ -43,7 +43,8 @@ enum WidgetPrivacy {
                 observedAt: metric.observedAt,
                 expiresAt: metric.expiresAt,
                 rangeLow: metric.rangeLow,
-                rangeHigh: metric.rangeHigh
+                rangeHigh: metric.rangeHigh,
+                hourly: metric.hourly
             )
         }
 
