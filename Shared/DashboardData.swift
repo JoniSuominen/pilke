@@ -56,7 +56,7 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
     let endsAt: Date?
     /// When the value stops describing the present: midnight for today's
     /// steps and forecast, the end time for an event. Cached metrics are
-    /// dropped from this instant on.
+    /// dropped from this instant on, except daily Oura values, which turn to "—".
     let expiresAt: Date?
     /// The app or device behind the value, such as "Oura" or a watch name.
     /// App only: the widget privacy projection drops it.
@@ -71,6 +71,22 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
     func isExpired(at date: Date) -> Bool {
         guard let expiresAt else { return false }
         return expiresAt <= date
+    }
+
+    /// The metric without its outdated value: "—" until the next fetch has a
+    /// record for the current day.
+    private var awaitingToday: DashboardMetric {
+        DashboardMetric(id: id, source: source, title: title, value: "—", detail: "No data yet today",
+                        symbol: symbol, tint: tint, origin: origin)
+    }
+
+    /// The metric as it reads at `date`; nil once it no longer applies. A daily
+    /// Oura value stays as "—", because the ring may sync hours into the day.
+    func current(at date: Date) -> DashboardMetric? {
+        guard isExpired(at: date) else { return self }
+        guard source == .oura else { return nil }
+        // Discreet widgets already conceal the value and drop its date.
+        return observedAt == nil ? self : awaitingToday
     }
 
     var displayValue: String { privateValue ?? value }
@@ -151,6 +167,11 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
     ]
 }
 
+extension Array where Element == DashboardMetric {
+    /// Drops or blanks values that no longer describe `date`.
+    func current(at date: Date) -> [DashboardMetric] { compactMap { $0.current(at: date) } }
+}
+
 enum DashboardStore {
     static let appGroupID = "group.com.jonisuominen.readout"
     private static let metricsKey = "dashboard.metrics"
@@ -171,7 +192,7 @@ enum DashboardStore {
                   let metrics = try? JSONDecoder().decode([DashboardMetric].self, from: data) else {
                 return []
             }
-            return metrics.filter { !$0.isExpired(at: .now) }
+            return metrics.current(at: .now)
         }
         set {
             defaults.set(try? JSONEncoder().encode(newValue), forKey: metricsKey)

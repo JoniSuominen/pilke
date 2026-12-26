@@ -29,7 +29,7 @@ SLIDES = [
     ("1-widgets", "widgets", "light", "Your day in one widget",
      "Weather, UV, health and your next event, side by side."),
     ("2-today", "today-light", "light", "Everything at a glance",
-     "UV index, sleep, steps and what's next."),
+     "Weather up top, then your sleep and recovery."),
     ("3-layouts", "widgets-light", "light", "Design your own layout",
      "Choose the tiles and sizes for every widget."),
     ("4-privacy", "sources-light", "light", "No account. No ads.",

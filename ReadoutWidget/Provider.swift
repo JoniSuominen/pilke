@@ -65,7 +65,7 @@ struct DashboardEntry: TimelineEntry {
         }
         return DashboardEntry(
             date: date,
-            metrics: configuration.renderedMetrics(metrics.filter { !$0.isExpired(at: date) }),
+            metrics: configuration.renderedMetrics(metrics.current(at: date)),
             configuration: configuration,
             design: WidgetCanvas(family: family).map { WidgetDesignStore.resolvedDesign(id: configuration.designID, for: $0) },
             connectedSources: DashboardStore.connectedSources,
@@ -89,7 +89,7 @@ struct DashboardEntry: TimelineEntry {
     func scheduled(at date: Date) -> DashboardEntry {
         DashboardEntry(
             date: date,
-            metrics: metrics.filter { !$0.isExpired(at: date) },
+            metrics: metrics.current(at: date),
             configuration: configuration,
             design: design,
             connectedSources: connectedSources,

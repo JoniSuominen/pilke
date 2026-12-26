@@ -30,7 +30,7 @@ struct DashboardView: View {
                         // Minute steps keep event countdowns and ages current.
                         TimelineView(.everyMinute) { timeline in
                             VStack(alignment: .leading, spacing: 28) {
-                                ForEach(DashboardSection.sections(for: metrics, layout: todayLayout.layout)) { section in
+                                ForEach(DashboardSection.sections(for: metrics.current(at: timeline.date), layout: todayLayout.layout)) { section in
                                     VStack(alignment: .leading, spacing: 10) {
                                         SectionHeader(section: section, now: timeline.date)
                                         MetricGroup(section: section, now: timeline.date)

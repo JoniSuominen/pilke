@@ -496,6 +496,7 @@ final class OuraAPIConnector: DashboardConnector {
             symbol: "bolt.heart.fill", tint: "violet",
             numericValue: readinessScore.map(Double.init), targetValue: 100,
             observedAt: latestReadiness.flatMap { observationDate(timestamp: $0.timestamp, day: $0.day) },
+            expiresAt: latestReadiness.flatMap { endOfDay($0.day) },
             origin: "Oura account"
         )
         let summary = dailySleep.max { $0.day < $1.day }
@@ -513,6 +514,7 @@ final class OuraAPIConnector: DashboardConnector {
             numericValue: duration.map(Double.init) ?? sleepScore.map(Double.init),
             targetValue: duration != nil ? nil : 100,
             observedAt: sleepDay.flatMap { observationDate(timestamp: mainSleep?.bedtimeEnd ?? summary?.timestamp, day: $0) },
+            expiresAt: sleepDay.flatMap { endOfDay($0) },
             origin: "Oura account"
         )
         return [readinessMetric, sleepMetric]
@@ -538,11 +540,12 @@ final class OuraAPIConnector: DashboardConnector {
                              locale: Locale = .current) -> [DashboardMetric] {
         var metrics: [DashboardMetric] = []
         func add(_ id: String, _ title: String, value: String, detail: String, symbol: String, tint: String,
-                 numeric: Double? = nil, target: Double? = nil, day: String) {
+                 numeric: Double? = nil, target: Double? = nil, day: String, daily: Bool = true) {
             metrics.append(DashboardMetric(
                 id: id, source: .oura, title: title, value: value, detail: detail, symbol: symbol, tint: tint,
                 numericValue: numeric, targetValue: target,
-                observedAt: observationDate(timestamp: nil, day: day), origin: "Oura account"))
+                observedAt: observationDate(timestamp: nil, day: day),
+                expiresAt: daily ? endOfDay(day) : nil, origin: "Oura account"))
         }
 
         // Sleep details from the main period of the latest night.
@@ -646,12 +649,12 @@ final class OuraAPIConnector: DashboardConnector {
         if let latest = extras.cardiovascularAge.filter({ $0.vascularAge != nil }).max(by: { $0.day < $1.day }),
            let age = latest.vascularAge, (10...120).contains(age) {
             add("ouraCardioAge", "Cardiovascular age", value: "\(age)", detail: "years",
-                symbol: "heart.text.square.fill", tint: "pink", numeric: Double(age), day: latest.day)
+                symbol: "heart.text.square.fill", tint: "pink", numeric: Double(age), day: latest.day, daily: false)
         }
         if let latest = extras.vo2Max.filter({ $0.vo2Max != nil }).max(by: { $0.day < $1.day }),
            let vo2 = latest.vo2Max, vo2 > 0, vo2 < 100 {
             add("ouraVO2Max", "VO2 max", value: "\(Int(vo2.rounded()))", detail: "ml/kg/min",
-                symbol: "lungs.fill", tint: "green", numeric: vo2, day: latest.day)
+                symbol: "lungs.fill", tint: "green", numeric: vo2, day: latest.day, daily: false)
         }
         return metrics
     }
@@ -685,6 +688,11 @@ final class OuraAPIConnector: DashboardConnector {
     static func formatDuration(_ seconds: Int) -> String {
         let minutes = max(0, seconds) / 60
         return "\(minutes / 60)h \(minutes % 60)m"
+    }
+
+    /// The midnight after `day`, when a daily value stops being today's.
+    static func endOfDay(_ day: String, calendar: Calendar = .current) -> Date? {
+        observationDate(timestamp: nil, day: day).flatMap { calendar.date(byAdding: .day, value: 1, to: $0) }
     }
 
     static func observationDate(timestamp: String?, day: String) -> Date? {

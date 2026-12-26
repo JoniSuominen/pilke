@@ -18,7 +18,7 @@ struct SourcesView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section("Sources") {
+                Section {
                     ForEach(DataSource.allCases) { source in
                         sourceRow(source)
                     }

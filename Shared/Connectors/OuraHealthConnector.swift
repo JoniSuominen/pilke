@@ -30,6 +30,7 @@ final class OuraHealthConnector: DashboardConnector {
             return source.name.localizedCaseInsensitiveContains("oura") ||
                 source.bundleIdentifier.localizedCaseInsensitiveContains("oura")
         }
+        let lastEnd = ouraSamples.map(\.endDate).max()
         let asleep = Self.totalDuration(of: ouraSamples.filter(Self.isAsleep))
 
         let sleepMetric = DashboardMetric(
@@ -41,7 +42,9 @@ final class OuraHealthConnector: DashboardConnector {
             symbol: "moon.stars.fill",
             tint: "indigo",
             numericValue: asleep > 0 ? asleep : nil,
-            observedAt: ouraSamples.map(\.endDate).max(),
+            observedAt: lastEnd,
+            // A night counts for the day it ended on.
+            expiresAt: lastEnd.flatMap { Calendar.current.dateInterval(of: .day, for: $0)?.end },
             origin: ouraSamples.first.map { "\($0.sourceRevision.source.name) via Apple Health" }
         )
         return [sleepMetric]

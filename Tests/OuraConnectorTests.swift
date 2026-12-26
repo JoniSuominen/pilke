@@ -143,6 +143,30 @@ final class OuraConnectorTests: XCTestCase {
         XCTAssertTrue(metrics.allSatisfy { $0.source == .oura && MetricCatalog.descriptor(for: $0.id) != nil })
     }
 
+    func testDailyValuesTurnToDashesAfterTheirDayButHeartHealthStays() throws {
+        let metrics = OuraAPIConnector.dashboardMetrics(
+            readiness: try JSONDecoder().decode(OuraCollectionPage<OuraDailyReadiness>.self, from: json(
+                #"{"data":[{"day":"2026-10-09","score":86}]}"#)).data,
+            dailySleep: [OuraDailySleep(day: "2026-10-09", score: 91, timestamp: nil)], sleep: [])
+            + OuraAPIConnector.extraMetrics(
+                readiness: [], dailySleep: [], sleep: [],
+                extras: OuraExtraRecords(resilience: [OuraDailyResilience(day: "2026-10-09", level: "solid")],
+                                         cardiovascularAge: [OuraCardiovascularAge(day: "2026-09-20", vascularAge: 31)]),
+                now: date)
+        let midnight = try XCTUnwrap(OuraAPIConnector.endOfDay("2026-10-09"))
+        XCTAssertEqual(metrics.current(at: midnight.addingTimeInterval(-1)), metrics)
+
+        let nextDay = metrics.current(at: midnight)
+        XCTAssertEqual(nextDay.map(\.id), ["readiness", "sleep", "ouraResilience", "ouraCardioAge"])
+        XCTAssertEqual(nextDay.map(\.value), ["—", "—", "—", "31"])
+        XCTAssertEqual(nextDay[0].detail, "No data yet today")
+        XCTAssertNil(nextDay[0].gaugeProgress)
+        XCTAssertEqual(nextDay.current(at: midnight.addingTimeInterval(3_600)), nextDay)
+
+        let discreet = WidgetPrivacy.render(metrics, mode: .discreet)
+        XCTAssertEqual(discreet.current(at: midnight), discreet, "Discreet tiles stay hidden")
+    }
+
     func testEmptyExtrasProduceNoTiles() {
         XCTAssertTrue(OuraAPIConnector.extraMetrics(readiness: [], dailySleep: [], sleep: [], extras: OuraExtraRecords(), now: date).isEmpty)
     }
