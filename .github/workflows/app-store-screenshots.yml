@@ -85,12 +85,14 @@ jobs:
           capture sources-dark 1 dark
           capture editor-light 2 light editor
           capture edit-today-light 0 light edit-today
+          capture new-layout-light 2 light new-layout
           capture source-weather-light 1 light Weather
           capture source-health-light 1 light "Apple Health"
           xcrun simctl ui "$UDID" content_size accessibility-extra-large
           capture today-large-text 0 light
           capture sources-large-text 1 light
           capture editor-large-text 2 light editor
+          capture new-layout-large-text 2 light new-layout
           xcrun simctl ui "$UDID" content_size large
           sips -g pixelWidth -g pixelHeight screenshots/raw/today-light.png
 

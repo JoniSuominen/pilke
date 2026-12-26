@@ -4,7 +4,8 @@ import Foundation
 /// Sample data for App Store screenshots, captured in the simulator by the
 /// App Store screenshots workflow. Debug builds only: launch with
 /// `-ReadoutScreenshotDemo YES`, and optionally `-ReadoutTab <index>` and
-/// `-ReadoutOpen <page>`: a source's raw value, `editor`, or `edit-today`.
+/// `-ReadoutOpen <page>`: a source's raw value, `editor`, `edit-today`, or
+/// `new-layout`.
 /// Release builds contain none of this.
 enum ScreenshotDemo {
     static var isActive: Bool {

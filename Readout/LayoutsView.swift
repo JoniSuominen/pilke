@@ -10,6 +10,10 @@ struct LayoutsView: View {
     @State private var path = LayoutsView.initialPath
     /// Nil until WidgetKit has answered.
     @State private var hasWidget: Bool?
+    /// The size whose starting layouts are being offered.
+    @State private var newLayoutCanvas: WidgetCanvas?
+    /// The layout just made, to open once the sheet has closed.
+    @State private var createdID: String?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -31,17 +35,14 @@ struct LayoutsView: View {
                                         design: design,
                                         metrics: connectorManager.metrics,
                                         connectedSources: connectorManager.connectedSources,
-                                        scale: canvas == .small ? 0.8 : 0.72
+                                        scale: LayoutPreview.listScale(for: canvas)
                                     )
                                 }
                                 .padding(.vertical, 4)
                             }
                         }
                         Button {
-                            let design = WidgetDesignStore.newDesign(for: canvas)
-                            WidgetDesignStore.save(design)
-                            reload()
-                            path.append(design.id)
+                            newLayoutCanvas = canvas
                         } label: {
                             Label("New \(canvas.displayName.lowercased()) layout", systemImage: "plus")
                         }
@@ -57,7 +58,28 @@ struct LayoutsView: View {
             }
             .onAppear { reload() }
             .task { await checkForWidgets() }
+            .sheet(item: $newLayoutCanvas, onDismiss: openCreated) { canvas in
+                NewLayoutView(canvas: canvas) { create($0, for: canvas) }
+            }
+            #if DEBUG
+            .onAppear { if ScreenshotDemo.openedPage == "new-layout" { newLayoutCanvas = .medium } }
+            #endif
         }
+    }
+
+    private func create(_ template: WidgetTemplate, for canvas: WidgetCanvas) {
+        let design = WidgetDesignStore.newDesign(for: canvas, from: template)
+        WidgetDesignStore.save(design)
+        reload()
+        createdID = design.id
+        newLayoutCanvas = nil
+    }
+
+    /// Pushing while the sheet is still closing can lose the navigation.
+    private func openCreated() {
+        guard let id = createdID else { return }
+        createdID = nil
+        path.append(id)
     }
 
     /// First in the list until a widget is on the Home or Lock Screen.
@@ -108,6 +130,11 @@ struct LayoutPreview: View {
     let metrics: [DashboardMetric]
     let connectedSources: Set<DataSource>
     var scale: CGFloat = 1
+
+    /// The size of previews shown in a list.
+    static func listScale(for canvas: WidgetCanvas) -> CGFloat {
+        canvas == .small ? 0.8 : 0.72
+    }
 
     /// Real values when anything is connected; sample values otherwise.
     private var shownMetrics: [DashboardMetric] {

@@ -303,6 +303,120 @@ extension WidgetDesign {
     }
 }
 
+/// The layouts offered when making a new one, so nobody has to start from a
+/// blank grid. They are fixed in code and nothing about them is stored.
+enum WidgetTemplate: String, CaseIterable, Identifiable {
+    case balanced
+    case sun
+    case recovery
+    case day
+    case empty
+
+    var id: String { rawValue }
+
+    var displayName: String {
+        switch self {
+        case .balanced: return "Balanced"
+        case .sun: return "Sun and air"
+        case .recovery: return "Sleep and training"
+        case .day: return "Day ahead"
+        case .empty: return "Empty"
+        }
+    }
+
+    /// The themed layouts have no extra large version.
+    static func options(for canvas: WidgetCanvas) -> [WidgetTemplate] {
+        canvas == .extraLarge ? [.balanced, .empty] : allCases
+    }
+
+    /// The template's tiles on this size. A size it is not offered for gets
+    /// the starter layout.
+    func design(for canvas: WidgetCanvas) -> WidgetDesign {
+        var design = WidgetDesign.starter(for: canvas)
+        guard self != .balanced, Self.options(for: canvas).contains(self) else { return design }
+        design.name = displayName
+        design.tiles = tiles(for: canvas)
+        return design
+    }
+
+    /// The sources this layout shows values from, in the app's usual order.
+    func sources(for canvas: WidgetCanvas) -> [DataSource] {
+        // The refresh tile has no catalog entry, so it names no source.
+        let used = Set(design(for: canvas).tiles.compactMap { MetricCatalog.descriptor(for: $0.metricID)?.source })
+        return DataSource.allCases.filter(used.contains)
+    }
+
+    private func tiles(for canvas: WidgetCanvas) -> [WidgetTile] {
+        func tile(_ metricID: String, _ column: Int, _ row: Int, _ width: Int = 1, _ height: Int = 1) -> WidgetTile {
+            WidgetTile(metricID: metricID, column: column, row: row, width: width, height: height)
+        }
+        let sync = WidgetTile.syncID
+        switch (self, canvas) {
+        case (.sun, .small):
+            return [
+                tile("uv", 0, 0, 2, 2),
+                tile("uvHours", 0, 2, 2, 1),
+                tile("temperature", 0, 3), tile(sync, 1, 3)
+            ]
+        case (.sun, .medium):
+            return [
+                tile("uv", 0, 0, 2, 2), tile("temperature", 2, 0, 2, 2),
+                tile("uvHours", 0, 2, 2, 1), tile("airQuality", 2, 2), tile("rain", 3, 2),
+                tile("sun", 0, 3), tile("wind", 1, 3), tile("humidity", 2, 3), tile(sync, 3, 3)
+            ]
+        case (.sun, .large):
+            return [
+                tile("uv", 0, 0, 4, 3),
+                tile("uvHours", 0, 3, 2, 2), tile("sun", 2, 3, 2, 2),
+                tile("temperature", 0, 5, 2, 2), tile("airQuality", 2, 5, 2, 2),
+                tile("rain", 0, 7, 2, 2), tile("wind", 2, 7, 2, 2),
+                tile("tomorrow", 0, 9, 2, 1), tile("humidity", 2, 9), tile(sync, 3, 9)
+            ]
+        case (.recovery, .small):
+            return [
+                tile("sleep", 0, 0, 1, 2), tile("readiness", 1, 0, 1, 2),
+                tile("steps", 0, 2), tile("heart", 1, 2),
+                tile("exercise", 0, 3), tile(sync, 1, 3)
+            ]
+        case (.recovery, .medium):
+            return [
+                tile("sleep", 0, 0, 2, 2), tile("readiness", 2, 0, 2, 2),
+                tile("hrv", 0, 2), tile("heart", 1, 2), tile("steps", 2, 2, 2, 1),
+                tile("exercise", 0, 3), tile("activeEnergy", 1, 3), tile("workout", 2, 3), tile(sync, 3, 3)
+            ]
+        case (.recovery, .large):
+            return [
+                tile("sleep", 0, 0, 2, 3), tile("readiness", 2, 0, 2, 3),
+                tile("hrv", 0, 3, 2, 2), tile("heart", 2, 3, 2, 2),
+                tile("steps", 0, 5, 2, 2), tile("exercise", 2, 5, 2, 2),
+                tile("activeEnergy", 0, 7, 2, 2), tile("workout", 2, 7, 2, 2),
+                tile("distance", 0, 9, 3, 1), tile(sync, 3, 9)
+            ]
+        case (.day, .small):
+            return [
+                tile("agenda", 0, 0, 2, 2),
+                tile("temperature", 0, 2), tile("uv", 1, 2),
+                tile("rain", 0, 3), tile(sync, 1, 3)
+            ]
+        case (.day, .medium):
+            return [
+                tile("agenda", 0, 0, 4, 3),
+                tile("temperature", 0, 3), tile("uv", 1, 3), tile("rain", 2, 3), tile(sync, 3, 3)
+            ]
+        case (.day, .large):
+            return [
+                tile("agenda", 0, 0, 4, 5),
+                tile("temperature", 0, 5, 2, 2), tile("uv", 2, 5, 2, 2),
+                tile("rain", 0, 7, 2, 2), tile("tomorrow", 2, 7, 2, 2),
+                tile("steps", 0, 9), tile("sleep", 1, 9), tile("sun", 2, 9), tile(sync, 3, 9)
+            ]
+        default:
+            // Empty. Balanced is the starter layout and never asks here.
+            return []
+        }
+    }
+}
+
 /// Layouts live in the shared app group so the widget extension can draw them
 /// and list them in Edit Widget.
 enum WidgetDesignStore {
@@ -351,17 +465,34 @@ enum WidgetDesignStore {
         write(designs.filter { $0.id != id })
     }
 
-    static func newDesign(for canvas: WidgetCanvas) -> WidgetDesign {
-        let count = designs(for: canvas).count
-        var design = WidgetDesign.starter(for: canvas)
+    /// A copy of a template with its own IDs, not yet saved. Balanced is named
+    /// after the size; the others after the template.
+    static func newDesign(for canvas: WidgetCanvas, from template: WidgetTemplate = .balanced) -> WidgetDesign {
+        let existing = designs(for: canvas)
+        var design = template.design(for: canvas)
         design.id = UUID().uuidString
-        design.name = count == 0 ? canvas.displayName : "\(canvas.displayName) \(count + 1)"
+        if template == .balanced {
+            design.name = existing.isEmpty ? canvas.displayName : "\(canvas.displayName) \(existing.count + 1)"
+        } else {
+            design.name = unusedName(template.displayName, taken: Set(existing.map(\.name)))
+        }
         design.tiles = design.tiles.map { tile in
             var copy = tile
             copy.id = UUID()
             return copy
         }
         return design
+    }
+
+    /// The name itself, or with the first number from 2 that no layout has.
+    private static func unusedName(_ name: String, taken: Set<String>) -> String {
+        var candidate = name
+        var number = 2
+        while taken.contains(candidate) {
+            candidate = "\(name) \(number)"
+            number += 1
+        }
+        return candidate
     }
 
     static func reset() {
