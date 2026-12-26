@@ -93,6 +93,7 @@ These checks require execution on a real iPhone; their presence here does not me
 - [ ] Oura account sign-in, cancellation, rejection, relaunch, expired access-token refresh, and revoked access behave correctly. Confirm the broker has no token/body logs.
 - [ ] Calendar permission denial, no upcoming events, changed events, and a Google calendar configured in iOS behave correctly.
 - [ ] Small, medium, and large Home Screen widgets plus all three Lock Screen families render correctly. Edit a layout and confirm installed widgets update; pick different layouts for two widgets of the same size.
+- [ ] A Lock Screen widget added before an update keeps its settings, and **Second line** changes the rectangular widget. UV bars stay readable on a tinted Home Screen.
 - [ ] The widget refresh tile updates weather, Health, and Calendar values without opening the app, and its minute age resets.
 - [ ] Weather works with location allowed, with location denied plus a chosen city, and after switching between them.
 - [ ] Step and sleep gauges use correct units; empty values do not produce misleading progress.

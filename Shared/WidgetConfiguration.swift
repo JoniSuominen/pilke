@@ -111,11 +111,14 @@ struct HomeWidgetIntent: DashboardWidgetIntent {
 struct LockWidgetIntent: DashboardWidgetIntent {
     static var title: LocalizedStringResource { "Lock Screen widget" }
     static var description: IntentDescription {
-        IntentDescription("Discreet hides health values and event titles even while unlocked. Select Show values to opt in for this Lock Screen widget. Event titles also require permission in Calendar settings.")
+        IntentDescription("Discreet hides health values and event titles even while unlocked. Select Show values to opt in for this Lock Screen widget. Event titles also require permission in Calendar settings. The rectangular widget has a second line. Automatic shows your next event.")
     }
 
     @Parameter(title: "Metric", default: .automatic)
     var primaryMetric: WidgetMetricChoice
+
+    @Parameter(title: "Second line", default: .automatic)
+    var secondaryMetric: WidgetMetricChoice
 
     @Parameter(title: "Privacy", default: .discreet)
     var privacyMode: WidgetPrivacyMode
@@ -123,7 +126,11 @@ struct LockWidgetIntent: DashboardWidgetIntent {
     static var defaultConfiguration: WidgetInstanceConfiguration { .lockDefault }
 
     var instanceConfiguration: WidgetInstanceConfiguration {
-        WidgetInstanceConfiguration(primaryMetricID: primaryMetric.metricID, privacyMode: privacyMode)
+        WidgetInstanceConfiguration(
+            primaryMetricID: primaryMetric.metricID,
+            secondaryMetricID: secondaryMetric.metricID,
+            privacyMode: privacyMode
+        )
     }
 }
 

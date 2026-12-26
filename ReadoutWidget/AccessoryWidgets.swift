@@ -7,11 +7,11 @@ struct ReadoutAccessoryWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: LockWidgetIntent.self, provider: Provider<LockWidgetIntent>()) { entry in
             AccessoryView(entry: entry)
-                .widgetURL(entry.orderedMetrics.first.flatMap { TileLink.url(for: $0.id) })
+                .widgetURL(entry.lockMetrics.first.flatMap { TileLink.url(for: $0.id) })
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Glance")
-        .description("One metric, discreet by default. Edit the widget to choose the metric and to show private values.")
+        .description("One metric, or two on the rectangular widget. Discreet by default. Edit the widget to choose metrics and to show private values.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
@@ -20,8 +20,8 @@ struct AccessoryView: View {
     @Environment(\.widgetFamily) private var family
     let entry: DashboardEntry
 
-    private var primary: DashboardMetric? { entry.orderedMetrics.first }
-    private var event: DashboardMetric? { entry.metrics.first { $0.id == "nextEvent" } }
+    private var primary: DashboardMetric? { entry.lockMetrics.first }
+    private var second: DashboardMetric? { entry.lockMetrics.dropFirst().first }
     private var freshness: DashboardFreshness { entry.freshness }
     private var isStale: Bool { freshness.isStale(at: entry.date) }
 
@@ -84,11 +84,11 @@ struct AccessoryView: View {
                 .font(.headline)
                 .lineLimit(1).minimumScaleFactor(0.7)
                 .privacySensitive(isSensitive(metric))
-            if let event, event.id != metric.id {
-                Label(lineText(event), systemImage: "calendar")
+            if let second {
+                Label(lineText(second), systemImage: second.symbol)
                     .font(.caption)
                     .lineLimit(1)
-                    .privacySensitive(isSensitive(event))
+                    .privacySensitive(isSensitive(second))
             } else if metric.id != "nextEvent" {
                 Text(metric.detail).font(.caption).lineLimit(1)
                     .privacySensitive(isSensitive(metric))

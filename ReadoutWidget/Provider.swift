@@ -19,16 +19,15 @@ struct DashboardEntry: TimelineEntry {
     let configuration: WidgetInstanceConfiguration
     /// The tile layout for Home Screen widgets; nil for Lock Screen widgets.
     let design: WidgetDesign?
+    /// Only the rectangular Lock Screen widget has room for a second metric.
+    let showsSecondLine: Bool
     let connectedSources: Set<DataSource>
     let updatedAtBySource: [DataSource: Date]
     let errorsBySource: [DataSource: String]
 
-    /// Automatic skips values hidden on Today; a chosen metric always shows.
-    var orderedMetrics: [DashboardMetric] {
-        let layout = TodayLayoutStore.layout
-        return configuration.orderedMetrics(metrics.filter {
-            layout.isShown($0.id) || $0.id == configuration.primaryMetricID
-        })
+    /// The Lock Screen widget's first line and, if there is one, its second.
+    var lockMetrics: [DashboardMetric] {
+        configuration.lockScreenMetrics(metrics, isShown: TodayLayoutStore.layout.isShown)
     }
 
     /// Metrics this widget actually draws; freshness covers only these.
@@ -37,12 +36,8 @@ struct DashboardEntry: TimelineEntry {
             let ids = Set(design.tiles.map(\.metricID))
             return metrics.filter { ids.contains($0.id) }
         }
-        let ordered = orderedMetrics
-        guard let primary = ordered.first else { return [] }
-        if primary.id != "nextEvent", let event = ordered.first(where: { $0.id == "nextEvent" }) {
-            return [primary, event]
-        }
-        return [primary]
+        // A shape without a second line must not turn stale because of it.
+        return Array(lockMetrics.prefix(showsSecondLine ? 2 : 1))
     }
 
     var freshness: DashboardFreshness {
@@ -68,6 +63,7 @@ struct DashboardEntry: TimelineEntry {
             metrics: configuration.renderedMetrics(metrics.current(at: date)),
             configuration: configuration,
             design: WidgetCanvas(family: family).map { WidgetDesignStore.resolvedDesign(id: configuration.designID, for: $0) },
+            showsSecondLine: family == .accessoryRectangular,
             connectedSources: DashboardStore.connectedSources,
             updatedAtBySource: updates,
             errorsBySource: errors
@@ -80,6 +76,7 @@ struct DashboardEntry: TimelineEntry {
             metrics: configuration.renderedMetrics(DashboardMetric.defaults),
             configuration: configuration,
             design: WidgetCanvas(family: family).map { WidgetDesignStore.resolvedDesign(id: configuration.designID, for: $0) },
+            showsSecondLine: family == .accessoryRectangular,
             connectedSources: Set(DataSource.allCases),
             updatedAtBySource: Dictionary(uniqueKeysWithValues: DataSource.allCases.map { ($0, date) }),
             errorsBySource: [:]
@@ -92,6 +89,7 @@ struct DashboardEntry: TimelineEntry {
             metrics: metrics.current(at: date),
             configuration: configuration,
             design: design,
+            showsSecondLine: showsSecondLine,
             connectedSources: connectedSources,
             updatedAtBySource: updatedAtBySource,
             errorsBySource: errorsBySource

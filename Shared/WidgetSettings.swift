@@ -126,15 +126,20 @@ struct WidgetInstanceConfiguration: Equatable {
     let designID: String?
     /// Lock Screen metric. Empty means automatic.
     let primaryMetricID: String
+    /// The rectangular Lock Screen widget's second line. Empty means
+    /// automatic, the next event.
+    let secondaryMetricID: String
     let privacyMode: WidgetPrivacyMode
 
     init(
         designID: String? = nil,
         primaryMetricID: String = "",
+        secondaryMetricID: String = "",
         privacyMode: WidgetPrivacyMode = .discreet
     ) {
         self.designID = designID
         self.primaryMetricID = primaryMetricID
+        self.secondaryMetricID = secondaryMetricID
         self.privacyMode = privacyMode
     }
 
@@ -153,6 +158,17 @@ struct WidgetInstanceConfiguration: Equatable {
             ordered.insert(ordered.remove(at: index), at: 0)
         }
         return ordered
+    }
+
+    /// What a Lock Screen widget draws: its first line, then the second line
+    /// of the rectangular one. `metrics` must already be privacy-rendered.
+    /// Automatic skips values hidden on Today; a chosen metric always shows.
+    func lockScreenMetrics(_ metrics: [DashboardMetric], isShown: (String) -> Bool) -> [DashboardMetric] {
+        let first = orderedMetrics(metrics.filter { isShown($0.id) || $0.id == primaryMetricID }).first
+        let others = metrics.filter { $0.id != first?.id }
+        let chosen = others.first { $0.id == secondaryMetricID }
+        let nextEvent = others.first { $0.id == "nextEvent" && isShown($0.id) }
+        return [first, chosen ?? nextEvent].compactMap { $0 }
     }
 
     func renderedMetrics(_ metrics: [DashboardMetric]) -> [DashboardMetric] {
