@@ -19,10 +19,6 @@ struct CalendarSettingsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Text("Only calendars you select are used. Leaving every calendar unchecked shows no events.")
-                        .foregroundStyle(.secondary)
-                }
                 Section("Calendars") {
                     if isLoading {
                         ProgressView("Loading calendars…")
@@ -44,7 +40,7 @@ struct CalendarSettingsView: View {
                         .disabled(controlsUnavailable || isLoading || calendarStore.errorMessage != nil)
                     }
                     if selectedCalendarIDs.isEmpty {
-                        Text("No calendars selected. No events show until you select one.")
+                        Text("Only calendars you select are used. Select at least one to see events.")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if !selectedCalendarIDs.isEmpty {

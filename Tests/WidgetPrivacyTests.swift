@@ -224,6 +224,19 @@ final class WidgetPrivacyTests: XCTestCase {
         XCTAssertFalse(String(decoding: try JSONEncoder().encode(shownCalendar), as: UTF8.self).contains("SECRET"))
     }
 
+    func testWeatherKeepsItsRangeAndHealthNeverCarriesOne() {
+        let weather = DashboardMetric(id: "temperature", source: .weather, title: "Now", value: "14°", detail: "", symbol: "cloud",
+                                      tint: "orange", numericValue: 14, rangeLow: 9, rangeHigh: 17)
+        XCTAssertEqual(WidgetPrivacy.render([weather], mode: .discreet).first?.rangeLow, 9)
+        XCTAssertEqual(WidgetPrivacy.render([weather], mode: .discreet).first?.rangeHigh, 17)
+        let health = DashboardMetric(id: "heart", source: .appleHealth, title: "", value: "62", detail: "", symbol: "heart",
+                                     tint: "pink", numericValue: 62, rangeLow: 50, rangeHigh: 90)
+        for mode in WidgetPrivacyMode.allCases {
+            XCTAssertNil(WidgetPrivacy.render([health], mode: mode).first?.rangeLow)
+            XCTAssertNil(WidgetPrivacy.render([health], mode: mode).first?.rangeHigh)
+        }
+    }
+
     private func weatherMetric(_ id: String) -> DashboardMetric {
         DashboardMetric(
             id: id, source: .weather, title: "UV index", value: "5", detail: "Moderate · peak 6 at 13:00",

@@ -14,6 +14,10 @@ struct LayoutEditorView: View {
     @State private var drag: TileDrag?
     @State private var availableWidth: CGFloat = 343
     @State private var message: String?
+    @State private var failures = 0
+    @State private var history: [EditorStep] = []
+    @State private var isUndoing = false
+    @State private var showingAddSheet = false
     @State private var showingDeleteConfirmation = false
     @State private var pickedPhoto: PhotosPickerItem?
     @State private var photoSession: BackgroundPhotoSession?
@@ -32,6 +36,19 @@ struct LayoutEditorView: View {
         var translation: CGSize
     }
 
+    /// What Undo puts back. Photos and the name have their own controls, and a
+    /// removed photo's file is gone.
+    private struct EditorStep: Equatable {
+        let tiles: [WidgetTile]
+        let appearance: WidgetAppearance
+
+        init(_ design: WidgetDesign) {
+            tiles = design.tiles
+            appearance = design.appearance
+        }
+    }
+
+    private static let undoLimit = 50
     private static let syncDescriptor = MetricDescriptor(id: WidgetTile.syncID, name: "Refresh and age", source: .weather, symbol: "arrow.clockwise")
 
     private var scale: CGFloat {
@@ -87,33 +104,22 @@ struct LayoutEditorView: View {
                     }
                 )
             if connectorManager.connectedSources.isEmpty {
-                SampleDataNote().padding(.horizontal)
+                SampleDataNote().padding([.horizontal, .bottom])
             }
+            messageLine
             List {
-                if let tile = selectedTile {
-                    selectedTileControls(tile)
-                } else {
-                    Section {
-                        Text("Tap a tile to select it. Green spots show where it can go: tap one, or drag the tile onto it. Drag the corner to resize. Smaller tiles show less: a full card, an icon and value, or just the value.")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
+                Section {
+                    HStack {
+                        Button { openAddSheet() } label: { Label("Add tile", systemImage: "plus") }
+                            .disabled(addableItems.isEmpty)
+                        Spacer()
+                        Button { undo() } label: { Label("Undo", systemImage: "arrow.uturn.backward") }
+                            .disabled(history.isEmpty)
                     }
+                    // Without a style each button would take taps on the whole row.
+                    .buttonStyle(.borderless)
                 }
-                Section("Add") {
-                    if let message {
-                        WarningLabel(message).font(.footnote)
-                    }
-                    ForEach(addableItems) { item in
-                        Button {
-                            add(item.id)
-                        } label: {
-                            Label(item.name, systemImage: item.symbol)
-                        }
-                    }
-                    if addableItems.isEmpty {
-                        Text("Every item is already on this layout.").foregroundStyle(.secondary)
-                    }
-                }
+                if let tile = selectedTile { selectedTileControls(tile) }
                 Section("Style") {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
@@ -127,7 +133,7 @@ struct LayoutEditorView: View {
                     }
                 }
                 backgroundPhotoSection
-                Section("Layout") {
+                Section("Name") {
                     TextField("Name", text: $design.name)
                     Button("Delete layout", role: .destructive) { showingDeleteConfirmation = true }
                 }
@@ -137,7 +143,8 @@ struct LayoutEditorView: View {
         .onPreferenceChange(AvailableWidthKey.self) { availableWidth = $0 }
         .navigationTitle(design.name.isEmpty ? "Layout" : design.name)
         .navigationBarTitleDisplayMode(.inline)
-        .onChange(of: design) { _, newValue in
+        .onChange(of: design) { oldValue, newValue in
+            record(oldValue, before: newValue)
             WidgetDesignStore.save(newValue)
             onChange()
         }
@@ -146,6 +153,10 @@ struct LayoutEditorView: View {
             guard let item else { return }
             pickedPhoto = nil
             Task { await loadPhoto(item) }
+        }
+        .sensoryFeedback(.error, trigger: failures)
+        .sheet(isPresented: $showingAddSheet) {
+            AddTileSheet(items: addableItems, metrics: shownMetrics) { add($0) }
         }
         .sheet(item: $photoSession) { session in
             BackgroundPhotoView(session: session, design: design, metrics: shownMetrics, context: context) { crop, opacity in
@@ -163,6 +174,55 @@ struct LayoutEditorView: View {
         }
     }
 
+    /// Always as tall as two lines, so the list below never jumps.
+    private var messageLine: some View {
+        Group {
+            if let message {
+                WarningLabel(message)
+            } else {
+                Text(hint).foregroundStyle(.secondary)
+            }
+        }
+        .font(.footnote)
+        .lineLimit(2, reservesSpace: true)
+        .minimumScaleFactor(0.8)
+        .dynamicTypeSize(...DynamicTypeSize.accessibility2)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 20)
+    }
+
+    private var hint: String {
+        guard selectedTile != nil else {
+            return design.tiles.isEmpty ? "This layout is empty. Add a tile to start." : "Tap a tile to select it, or drag it to move it. Bigger tiles show more."
+        }
+        return availableCells.isEmpty
+            ? "No free spot for this tile. Shrink or remove another tile first."
+            : "Tap a green spot to move the tile there. Drag its corner to resize it."
+    }
+
+    // MARK: Undo
+
+    private func record(_ old: WidgetDesign, before new: WidgetDesign) {
+        if isUndoing {
+            isUndoing = false
+            return
+        }
+        guard EditorStep(old) != EditorStep(new) else { return }
+        history = history.suffix(Self.undoLimit - 1) + [EditorStep(old)]
+    }
+
+    private func undo() {
+        guard let step = history.popLast() else { return }
+        isUndoing = true
+        withAnimation(snapAnimation) {
+            design.tiles = step.tiles
+            design.appearance = step.appearance
+            if selectedTile == nil { selectedID = nil }
+            message = nil
+        }
+        announce("Undone")
+    }
+
     // MARK: Background photo
 
     private var backgroundPhotoSection: some View {
@@ -174,26 +234,7 @@ struct LayoutEditorView: View {
                 Button {
                     adjustPhoto(background)
                 } label: {
-                    Label("Scale and crop", systemImage: "crop")
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack {
-                        Text("Opacity")
-                        Spacer()
-                        Text("\(Int((background.opacity * 100).rounded()))%")
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                    }
-                    Slider(
-                        value: Binding(
-                            get: { design.backgroundImage?.opacity ?? WidgetBackgroundImage.defaultOpacity },
-                            set: { design.backgroundImage?.opacity = $0 }
-                        ),
-                        in: WidgetBackgroundImage.opacityRange,
-                        step: 0.05
-                    ) {
-                        Text("Photo opacity")
-                    }
+                    Label("Adjust crop and opacity", systemImage: "crop")
                 }
                 Button("Remove photo", role: .destructive) {
                     design.backgroundImage = nil
@@ -206,7 +247,7 @@ struct LayoutEditorView: View {
         } header: {
             Text("Background photo")
         } footer: {
-            Text("The photo is drawn over the style above. Lower its opacity to let the style show through and keep the tiles readable. The photo stays on this device.")
+            Text("Drawn over the style above. The photo stays on this device.")
         }
     }
 
@@ -520,7 +561,7 @@ struct LayoutEditorView: View {
                         design.update(target)
                         showMessage(nil)
                     } else {
-                        showMessage("No free space there. Drop it on a green spot with a check, or shrink or remove a tile first.")
+                        showMessage("No free space there. Drop it on a green spot, or shrink or remove a tile first.")
                     }
                     drag = nil
                 }
@@ -554,11 +595,6 @@ struct LayoutEditorView: View {
     @ViewBuilder
     private func selectedTileControls(_ tile: WidgetTile) -> some View {
         Section(name(of: tile)) {
-            Text(availableCells.isEmpty
-                ? "No free spot for this tile. Shrink or remove another tile first."
-                : "Tap a green spot or drag the tile onto one to move it.")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
             Stepper(
                 "Width: \(tile.width)",
                 onIncrement: { resize(tile, width: tile.width + 1, height: tile.height) },
@@ -599,6 +635,16 @@ struct LayoutEditorView: View {
         )
     }
 
+    /// Says a full layout is full before anyone looks for a tile to add.
+    private func openAddSheet() {
+        if design.openSlot(width: 1, height: 1) == nil {
+            showMessage("No free space. Shrink or remove a tile first.")
+        } else {
+            showMessage(nil)
+            showingAddSheet = true
+        }
+    }
+
     private func add(_ metricID: String) {
         if let tile = design.addTile(metricID: metricID) {
             selectedID = tile.id
@@ -614,7 +660,76 @@ struct LayoutEditorView: View {
 
     private func showMessage(_ text: String?) {
         message = text
-        if let text { announce(text) }
+        if let text {
+            failures += 1
+            announce(text)
+        }
+    }
+}
+
+/// Every tile not on the layout yet, in Today's default groups.
+private struct AddTileSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var query = ""
+    let items: [MetricDescriptor]
+    let metrics: [DashboardMetric]
+    let onPick: (String) -> Void
+
+    private struct ItemGroup: Identifiable {
+        let id: String
+        let items: [MetricDescriptor]
+    }
+
+    private var groups: [ItemGroup] {
+        let words = query.trimmingCharacters(in: .whitespaces)
+        func matches(_ item: MetricDescriptor, in title: String) -> Bool {
+            words.isEmpty || [item.name, title, item.id == WidgetTile.syncID ? "" : item.source.displayName]
+                .contains { $0.localizedCaseInsensitiveContains(words) }
+        }
+        let byCategory = DashboardCategory.allCases.map { category in
+            ItemGroup(id: category.title, items: items.filter {
+                $0.id != WidgetTile.syncID && matches($0, in: category.title)
+                    && DashboardCategory.category(forMetricID: $0.id, source: $0.source) == category
+            })
+        }
+        let widget = ItemGroup(id: "Widget", items: items.filter { $0.id == WidgetTile.syncID && matches($0, in: "Widget") })
+        return (byCategory + [widget]).filter { !$0.items.isEmpty }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(groups) { group in
+                Section(group.id) {
+                    ForEach(group.items) { item in
+                        Button {
+                            onPick(item.id)
+                            dismiss()
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(item.name).foregroundStyle(Color.primary)
+                                Spacer(minLength: 0)
+                                if let metric = metrics.first(where: { $0.id == item.id }) {
+                                    Text(metric.displayValue).monospacedDigit().foregroundStyle(Color.secondary).lineLimit(1)
+                                } else if item.id != WidgetTile.syncID {
+                                    Text("No data").foregroundStyle(Color.secondary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .overlay {
+                if groups.isEmpty { ContentUnavailableView.search(text: query) }
+            }
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Search tiles")
+            .navigationTitle("Add tile")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }
+                }
+            }
+        }
     }
 }
 

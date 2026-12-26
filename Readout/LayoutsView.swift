@@ -7,7 +7,9 @@ import WidgetKit
 struct LayoutsView: View {
     @EnvironmentObject private var connectorManager: ConnectorManager
     @State private var designs = WidgetDesignStore.designs
-    @State private var path: [String] = []
+    @State private var path = LayoutsView.initialPath
+    /// Nil until WidgetKit has answered.
+    @State private var hasWidget: Bool?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -15,12 +17,16 @@ struct LayoutsView: View {
                 if connectorManager.connectedSources.isEmpty {
                     Section { SampleDataNote() }
                 }
+                if hasWidget == false { howTo }
                 ForEach(WidgetCanvas.allCases.filter { !$0.isPadOnly || UIDevice.current.userInterfaceIdiom == .pad }) { canvas in
                     Section(canvas.displayName) {
                         ForEach(designs.filter { $0.canvas == canvas }) { design in
                             NavigationLink(value: design.id) {
                                 VStack(alignment: .leading, spacing: 8) {
-                                    Text(design.name.isEmpty ? "Untitled" : design.name).font(.headline)
+                                    // The header above already says "Small".
+                                    if design.name != canvas.displayName {
+                                        Text(design.name.isEmpty ? "Untitled" : design.name).font(.headline)
+                                    }
                                     LayoutPreview(
                                         design: design,
                                         metrics: connectorManager.metrics,
@@ -41,12 +47,7 @@ struct LayoutsView: View {
                         }
                     }
                 }
-                Section {
-                    Text("Add a widget: touch and hold the Home Screen, tap Edit, then Add Widget, and choose this app. To pick a layout, touch and hold the widget and choose Edit Widget.")
-                    Text("The refresh tile updates the widget. Its number is the minutes since the oldest value shown was fetched.")
-                }
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                if hasWidget != false { howTo }
             }
             .navigationTitle("Widgets")
             .navigationDestination(for: String.self) { id in
@@ -55,7 +56,36 @@ struct LayoutsView: View {
                 }
             }
             .onAppear { reload() }
+            .task { await checkForWidgets() }
         }
+    }
+
+    /// First in the list until a widget is on the Home or Lock Screen.
+    private var howTo: some View {
+        Section("Add a widget") {
+            Text("Touch and hold the Home Screen, tap Edit, then Add Widget, and choose this app. To pick a layout, touch and hold the widget and choose Edit Widget.")
+            Text("The refresh tile updates the widget. Its number is the minutes since the oldest value shown was fetched.")
+        }
+        .font(.footnote)
+        .foregroundStyle(.secondary)
+    }
+
+    private func checkForWidgets() async {
+        hasWidget = await withCheckedContinuation { continuation in
+            WidgetCenter.shared.getCurrentConfigurations { result in
+                // Unknown counts as yes, which keeps the layouts first.
+                continuation.resume(returning: (try? result.get().isEmpty) != true)
+            }
+        }
+    }
+
+    private static var initialPath: [String] {
+        #if DEBUG
+        if ScreenshotDemo.openedPage == "editor" {
+            return WidgetDesignStore.designs.first { $0.canvas == .medium }.map { [$0.id] } ?? []
+        }
+        #endif
+        return []
     }
 
     private func reload() {

@@ -68,11 +68,11 @@ jobs:
       - name: Capture app screens
         run: |
           mkdir -p screenshots/raw
-          capture() {  # name, tab, appearance
+          capture() {  # name, tab, appearance, page below the tab (optional)
             xcrun simctl ui "$UDID" appearance "$3"
             xcrun simctl terminate "$UDID" com.jonisuominen.readout >/dev/null 2>&1 || true
             xcrun simctl launch "$UDID" com.jonisuominen.readout -ReadoutScreenshotDemo YES -ReadoutTab "$2" \
-              -AppleLanguages "(en-GB)" -AppleLocale en_GB
+              -ReadoutOpen "${4:-none}" -AppleLanguages "(en-GB)" -AppleLocale en_GB
             sleep 8
             xcrun simctl io "$UDID" screenshot "screenshots/raw/$1.png"
           }
@@ -81,6 +81,17 @@ jobs:
           capture widgets-light 2 light
           capture today-dark 0 dark
           capture widgets-dark 2 dark
+          # Not in the store; these are for checking the screens below the tabs.
+          capture sources-dark 1 dark
+          capture editor-light 2 light editor
+          capture edit-today-light 0 light edit-today
+          capture source-weather-light 1 light Weather
+          capture source-health-light 1 light "Apple Health"
+          xcrun simctl ui "$UDID" content_size accessibility-extra-large
+          capture today-large-text 0 light
+          capture sources-large-text 1 light
+          capture editor-large-text 2 light editor
+          xcrun simctl ui "$UDID" content_size large
           sips -g pixelWidth -g pixelHeight screenshots/raw/today-light.png
 
       - name: Render widgets

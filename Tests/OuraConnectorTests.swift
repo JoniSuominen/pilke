@@ -73,14 +73,16 @@ final class OuraConnectorTests: XCTestCase {
         let sleep = try JSONDecoder().decode(OuraCollectionPage<OuraSleepPeriod>.self, from: json(
             #"{"data":[{"day":"2026-10-08","type":"long_sleep","total_sleep_duration":32000},{"day":"2026-10-09","type":"long_sleep","total_sleep_duration":27720,"bedtime_end":"2026-10-09T08:10:00+03:00"},{"day":"2026-10-09","type":"sleep","total_sleep_duration":3600},{"day":"2026-10-09","type":"long_sleep","total_sleep_duration":7200}],"next_token":null}"#))
         let metrics = OuraAPIConnector.dashboardMetrics(readiness: readiness.data,
-                                                         dailySleep: daily.data, sleep: sleep.data)
+                                                         dailySleep: daily.data, sleep: sleep.data,
+                                                         now: OuraAPIConnector.observationDate(timestamp: nil, day: "2026-10-09")!)
+        XCTAssertEqual(metrics[0].detail, "Today")
         XCTAssertEqual(metrics[0].value, "86")
         XCTAssertEqual(metrics[0].numericValue, 86)
         XCTAssertEqual(metrics[0].targetValue, 100)
         XCTAssertEqual(metrics[1].value, "7h 42m")
         XCTAssertEqual(metrics[1].numericValue, 27_720)
         XCTAssertNil(metrics[1].targetValue)
-        XCTAssertEqual(metrics[1].detail, "Score 91 · 2026-10-09")
+        XCTAssertEqual(metrics[1].detail, "Score 91 · Today")
         XCTAssertEqual(metrics[1].observedAt,
                        OuraAPIConnector.observationDate(timestamp: "2026-10-09T08:10:00+03:00", day: "2026-10-09"))
     }
@@ -88,9 +90,10 @@ final class OuraConnectorTests: XCTestCase {
     func testSleepScoreDoesNotBorrowDurationFromAnOlderDay() {
         let metrics = OuraAPIConnector.dashboardMetrics(
             readiness: [], dailySleep: [OuraDailySleep(day: "2026-10-09", score: 91, timestamp: nil)],
-            sleep: [OuraSleepPeriod(day: "2026-10-08", type: "long_sleep", totalSleepDuration: 27_720, bedtimeEnd: nil)])
+            sleep: [OuraSleepPeriod(day: "2026-10-08", type: "long_sleep", totalSleepDuration: 27_720, bedtimeEnd: nil)],
+            now: OuraAPIConnector.observationDate(timestamp: nil, day: "2026-10-10")!)
         XCTAssertEqual(metrics[1].value, "91")
-        XCTAssertEqual(metrics[1].detail, "Sleep score · 2026-10-09")
+        XCTAssertEqual(metrics[1].detail, "Sleep score · Yesterday")
         XCTAssertEqual(metrics[1].numericValue, 91)
         XCTAssertEqual(metrics[1].targetValue, 100)
     }

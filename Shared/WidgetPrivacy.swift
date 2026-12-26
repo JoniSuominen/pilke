@@ -41,7 +41,9 @@ enum WidgetPrivacy {
                 numericValue: metric.numericValue,
                 targetValue: metric.targetValue,
                 observedAt: metric.observedAt,
-                expiresAt: metric.expiresAt
+                expiresAt: metric.expiresAt,
+                rangeLow: metric.rangeLow,
+                rangeHigh: metric.rangeHigh
             )
         }
 

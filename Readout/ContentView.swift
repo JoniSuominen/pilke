@@ -13,7 +13,7 @@ struct ContentView: View {
 
     var body: some View {
         TabView(selection: $selection) {
-            DashboardView(openSources: { selection = 1 })
+            DashboardView(openSources: { selection = 1 }, openExternally: { openExternally($0) })
                 .tabItem { Label("Today", systemImage: "square.grid.2x2.fill") }
                 .tag(0)
             SourcesView()
@@ -23,7 +23,6 @@ struct ContentView: View {
                 .tabItem { Label("Widgets", systemImage: "rectangle.3.group.fill") }
                 .tag(2)
         }
-        .tint(.indigo)
         .environmentObject(connectorManager)
         .environmentObject(todayLayout)
         .onChange(of: connectorManager.dataDeletionResult != nil) { _, _ in todayLayout.reload() }
@@ -41,6 +40,11 @@ struct ContentView: View {
     private func open(_ url: URL) {
         guard let metricID = TileLink.metricID(from: url) else { return }
         selection = 0
+        openExternally(metricID)
+    }
+
+    /// Opens the app that owns a metric, when there is one.
+    private func openExternally(_ metricID: String) {
         if let external = TileLink.externalURL(
             for: metricID,
             metrics: connectorManager.metrics,

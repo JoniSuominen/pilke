@@ -1,30 +1,26 @@
 import SwiftUI
 
-/// Choose which tiles Today shows and arrange them: drag groups and tiles,
-/// move a tile to another group, and create, rename, or delete groups.
+/// Choose which tiles Today shows and arrange them. Groups come first; each
+/// opens its own tiles.
 struct TodayEditView: View {
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var todayLayout: TodayLayoutModel
-    @EnvironmentObject private var connectorManager: ConnectorManager
+    @State private var path: [String] = []
     @State private var addingGroup = false
     @State private var newGroupTitle = ""
-    @State private var renamingGroupID: String?
-    @State private var renameText = ""
     @State private var confirmingReset = false
 
     private var groups: [TodayGroup] { todayLayout.layout.groups }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     ForEach(groups) { group in
-                        HStack {
-                            Label(group.title, systemImage: group.symbol)
-                            Spacer()
-                            Text("\(group.metricIDs.filter { todayLayout.isShown($0) }.count) shown")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                        // A button, because navigation links ignore taps in edit mode.
+                        Button { path.append(group.id) } label: { groupRow(group) }
+                            .buttonStyle(.plain)
+                            .accessibilityHint("Opens the group's tiles")
                     }
                     .onMove { offsets, destination in
                         todayLayout.update { $0.moveGroups(from: offsets, to: destination) }
@@ -38,39 +34,10 @@ struct TodayEditView: View {
                         newGroupTitle = ""
                         addingGroup = true
                     } label: {
-                        Label("New group", systemImage: "plus.circle.fill")
+                        Label("New group", systemImage: "plus")
                     }
-                } header: {
-                    Text("Groups")
                 } footer: {
-                    Text("Drag to reorder. The first shown tile in each group appears large on Today. Deleting a group moves its tiles back to their usual group.")
-                }
-
-                ForEach(groups) { group in
-                    Section {
-                        if group.metricIDs.isEmpty {
-                            Text("Empty. Move tiles here with the arrow button.")
-                                .font(.footnote).foregroundStyle(.secondary)
-                        }
-                        ForEach(group.metricIDs, id: \.self) { metricID in
-                            metricRow(metricID, in: group)
-                        }
-                        .onMove { offsets, destination in
-                            todayLayout.update { $0.moveMetrics(inGroup: group.id, from: offsets, to: destination) }
-                        }
-                    } header: {
-                        HStack {
-                            Text(group.title)
-                            Spacer()
-                            Button("Rename") {
-                                renameText = group.title
-                                renamingGroupID = group.id
-                            }
-                            .font(.caption)
-                            .textCase(nil)
-                            .buttonStyle(.borderless)
-                        }
-                    }
+                    Text("Tap a group to choose its tiles. Drag to reorder. Deleting a group moves its tiles back to their usual group.")
                 }
 
                 Section {
@@ -82,6 +49,7 @@ struct TodayEditView: View {
             .environment(\.editMode, .constant(.active))
             .navigationTitle("Edit Today")
             .navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(for: String.self) { TodayGroupView(groupID: $0) }
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -92,13 +60,6 @@ struct TodayEditView: View {
                 Button("Add") { todayLayout.update { _ = $0.addGroup(title: newGroupTitle) } }
                 Button("Cancel", role: .cancel) {}
             }
-            .alert("Rename group", isPresented: renamingBinding) {
-                TextField("Name", text: $renameText)
-                Button("Save") {
-                    if let id = renamingGroupID { todayLayout.update { $0.renameGroup(id, to: renameText) } }
-                }
-                Button("Cancel", role: .cancel) {}
-            }
             .confirmationDialog("Reset Today layout?", isPresented: $confirmingReset, titleVisibility: .visible) {
                 Button("Reset", role: .destructive) { todayLayout.reset() }
             } message: {
@@ -107,35 +68,85 @@ struct TodayEditView: View {
         }
     }
 
-    private var renamingBinding: Binding<Bool> {
-        Binding(get: { renamingGroupID != nil }, set: { if !$0 { renamingGroupID = nil } })
+    private func groupRow(_ group: TodayGroup) -> some View {
+        HStack {
+            Text(group.title)
+            Spacer()
+            Text("\(group.metricIDs.filter { todayLayout.isShown($0) }.count) of \(group.metricIDs.count)")
+                .monospacedDigit().foregroundStyle(.secondary)
+                .accessibilityLabel("\(group.metricIDs.filter { todayLayout.isShown($0) }.count) of \(group.metricIDs.count) shown")
+            Image(systemName: "chevron.right")
+                .font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+    }
+}
+
+/// One group's name and tiles: which show, in what order, and which to take
+/// over from other groups.
+private struct TodayGroupView: View {
+    @EnvironmentObject private var todayLayout: TodayLayoutModel
+    @EnvironmentObject private var connectorManager: ConnectorManager
+    let groupID: String
+
+    private var group: TodayGroup? { todayLayout.layout.groups.first { $0.id == groupID } }
+    private var otherGroups: [TodayGroup] {
+        todayLayout.layout.groups.filter { $0.id != groupID && !$0.metricIDs.isEmpty }
     }
 
-    private func metricRow(_ metricID: String, in group: TodayGroup) -> some View {
-        let descriptor = MetricCatalog.descriptor(for: metricID)
-        let shown = todayLayout.isShown(metricID)
-        return HStack(spacing: 12) {
-            Toggle(isOn: todayLayout.shownBinding(metricID)) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Label(descriptor?.name ?? metricID, systemImage: descriptor?.symbol ?? "square")
-                        .foregroundStyle(shown ? Color.primary : Color.secondary)
-                    Text(caption(for: metricID, source: descriptor?.source))
-                        .font(.caption).foregroundStyle(.secondary)
+    var body: some View {
+        List {
+            if let group {
+                Section("Name") {
+                    GroupNameField(title: group.title) { title in
+                        todayLayout.update { $0.renameGroup(groupID, to: title) }
+                    }
+                }
+                Section {
+                    if group.metricIDs.isEmpty {
+                        Text("No tiles yet. Move some here below.").foregroundStyle(.secondary)
+                    }
+                    ForEach(group.metricIDs, id: \.self) { metricRow($0) }
+                        .onMove { offsets, destination in
+                            todayLayout.update { $0.moveMetrics(inGroup: groupID, from: offsets, to: destination) }
+                        }
+                    if !otherGroups.isEmpty { moveMenu }
+                } header: {
+                    Text("Tiles")
+                } footer: {
+                    Text("Drag to reorder. The first shown tile appears large on Today.")
                 }
             }
-            if groups.count > 1 {
-                Menu {
-                    ForEach(groups.filter { $0.id != group.id }) { target in
-                        Button(target.title) {
-                            todayLayout.update { $0.moveMetric(metricID, toGroup: target.id) }
+        }
+        .environment(\.editMode, .constant(.active))
+        .navigationTitle(group?.title ?? "Group")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var moveMenu: some View {
+        Menu {
+            ForEach(otherGroups) { other in
+                Menu(other.title) {
+                    ForEach(other.metricIDs, id: \.self) { metricID in
+                        Button(MetricCatalog.descriptor(for: metricID)?.name ?? metricID) {
+                            todayLayout.update { $0.moveMetric(metricID, toGroup: groupID) }
                         }
                     }
-                } label: {
-                    Image(systemName: "arrow.right.circle")
-                        .imageScale(.large)
-                        .accessibilityLabel("Move \(descriptor?.name ?? metricID) to another group")
                 }
-                .buttonStyle(.borderless)
+            }
+        } label: {
+            Label("Move a tile here", systemImage: "plus")
+        }
+    }
+
+    private func metricRow(_ metricID: String) -> some View {
+        let descriptor = MetricCatalog.descriptor(for: metricID)
+        return Toggle(isOn: todayLayout.shownBinding(metricID)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(descriptor?.name ?? metricID)
+                Text(caption(for: metricID, source: descriptor?.source))
+                    .font(.caption).foregroundStyle(.secondary)
             }
         }
     }
@@ -147,6 +158,24 @@ struct TodayEditView: View {
             return "\(source.displayName) · \(metric.displayValue)"
         }
         return "\(source.displayName) · \(connectorManager.connectedSources.contains(source) ? "no data yet" : "not connected")"
+    }
+}
+
+/// Keeps its own text, so clearing the field to type a new name does not put
+/// the old one back mid-edit.
+private struct GroupNameField: View {
+    @State private var text: String
+    let save: (String) -> Void
+
+    init(title: String, save: @escaping (String) -> Void) {
+        _text = State(initialValue: title)
+        self.save = save
+    }
+
+    var body: some View {
+        TextField("Name", text: $text)
+            .submitLabel(.done)
+            .onChange(of: text) { _, title in save(title) }
     }
 }
 
@@ -183,7 +212,7 @@ struct SourceMetricsView: View {
                 Button("Hide all") { todayLayout.update { layout in descriptors.forEach { layout.setShown($0.id, false) } } }
             }
         }
-        .navigationTitle(source.displayName)
+        .navigationTitle("Show on Today")
         .navigationBarTitleDisplayMode(.inline)
     }
 }

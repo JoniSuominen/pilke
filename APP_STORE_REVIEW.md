@@ -51,7 +51,7 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 > 3. The **Today** tab shows the values. The **Widgets** tab designs widget layouts; add the Readout widget from the Home Screen.
 > 4. **Oura** is optional and needs an Oura ring. It can read Oura sleep data shared to Apple Health, or sign in to an Oura account. Everything else works without it. A screen recording of the Oura sign-in is attached.
 >
-> Data deletion: **Delete local data** at the bottom of Sources clears everything the app stores. Disconnect on a source removes its data and revokes Oura access.
+> Data deletion: **Delete local data** at the bottom of Sources clears everything the app stores. Disconnect on a source's page removes its data and revokes Oura access.
 
 ## Scanner findings and what was done
 

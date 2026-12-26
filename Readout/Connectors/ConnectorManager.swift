@@ -306,6 +306,10 @@ final class ConnectorManager: ObservableObject {
 
     func activity(for source: DataSource) -> Activity { activities[source] ?? .idle }
 
+    var hasFailedSource: Bool {
+        activities.values.contains { if case .failed = $0 { return true } else { return false } }
+    }
+
     private func canPublish(_ source: DataSource, operation: UUID, calendarRevision: Int) -> Bool {
         guard operationIDs[source] == operation else { return false }
         guard source != .calendar || calendarRevision == CalendarPreferences.revision else {

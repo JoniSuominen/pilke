@@ -63,6 +63,9 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
     let origin: String?
     /// Upcoming events for the agenda tile, soonest first.
     let items: [AgendaItem]?
+    /// The day's lowest and highest value, for a metric that moves within one.
+    let rangeLow: Double?
+    let rangeHigh: Double?
 
     var originLabel: String {
         origin ?? (source == .weather ? "Open-Meteo" : source.displayName)
@@ -106,7 +109,9 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         endsAt: Date? = nil,
         expiresAt: Date? = nil,
         origin: String? = nil,
-        items: [AgendaItem]? = nil
+        items: [AgendaItem]? = nil,
+        rangeLow: Double? = nil,
+        rangeHigh: Double? = nil
     ) {
         self.id = id
         self.source = source
@@ -123,6 +128,8 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         self.expiresAt = expiresAt
         self.origin = origin
         self.items = items
+        self.rangeLow = rangeLow
+        self.rangeHigh = rangeHigh
     }
 
     /// A normalized, finite goal or score. Metrics without a meaningful target
@@ -134,9 +141,10 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         return min(numericValue / targetValue, 1)
     }
 
-    /// Illustrative data for WidgetKit placeholders and previews only.
+    /// Illustrative data for WidgetKit placeholders and previews only. Details
+    /// read exactly like live ones, so previews promise nothing the app lacks.
     static let defaults: [DashboardMetric] = [
-        .init(id: "temperature", source: .weather, title: "Now", value: "14°", detail: "Partly cloudy · 17° / 9°", symbol: "cloud.sun.fill", tint: "orange", numericValue: 14),
+        .init(id: "temperature", source: .weather, title: "Now", value: "14°", detail: "Partly cloudy · 17° / 9°", symbol: "cloud.sun.fill", tint: "orange", numericValue: 14, rangeLow: 9, rangeHigh: 17),
         .init(id: "uv", source: .weather, title: "UV index", value: "5", detail: "Moderate · peak 6 at 13:00", symbol: "sun.max.fill", tint: "yellow", numericValue: 5, targetValue: 11),
         .init(id: "rain", source: .weather, title: "Rain today", value: "2.4 mm", detail: "60% · most likely 15:00", symbol: "drop.fill", tint: "blue", numericValue: 2.4),
         .init(id: "tomorrow", source: .weather, title: "Tomorrow", value: "12°", detail: "Rain · 15° / 8°", symbol: "cloud.rain.fill", tint: "teal", numericValue: 12),
@@ -145,15 +153,15 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         .init(id: "humidity", source: .weather, title: "Humidity", value: "62%", detail: "Relative humidity", symbol: "humidity.fill", tint: "blue", numericValue: 62, targetValue: 100),
         .init(id: "sun", source: .weather, title: "Sunset", value: "21:48", detail: "Sunrise 05:12", symbol: "sunset.fill", tint: "yellow"),
         .init(id: "airQuality", source: .weather, title: "Air quality", value: "18", detail: "Good · PM2.5 4", symbol: "aqi.medium", tint: "green", numericValue: 18, targetValue: 100),
-        .init(id: "readiness", source: .oura, title: "Readiness", value: "86", detail: "Optimal", symbol: "bolt.heart.fill", tint: "violet", numericValue: 86, targetValue: 100),
-        .init(id: "sleep", source: .oura, title: "Sleep", value: "7h 42m", detail: "Score 91", symbol: "moon.stars.fill", tint: "indigo"),
-        .init(id: "steps", source: .appleHealth, title: "Steps", value: "8,420", detail: "84% of goal", symbol: "figure.walk", tint: "mint", numericValue: 8420, targetValue: 10000),
-        .init(id: "heart", source: .appleHealth, title: "Resting heart rate", value: "62", detail: "bpm resting", symbol: "heart.fill", tint: "pink"),
+        .init(id: "readiness", source: .oura, title: "Readiness", value: "86", detail: "Today", symbol: "bolt.heart.fill", tint: "violet", numericValue: 86, targetValue: 100),
+        .init(id: "sleep", source: .oura, title: "Sleep", value: "7h 42m", detail: "Score 91 · Today", symbol: "moon.stars.fill", tint: "indigo"),
+        .init(id: "steps", source: .appleHealth, title: "Steps", value: "8,420", detail: HealthFormat.stepsDetail(goal: 10_000), symbol: "figure.walk", tint: "mint", numericValue: 8420, targetValue: 10000),
+        .init(id: "heart", source: .appleHealth, title: "Resting heart rate", value: "62", detail: "bpm · 07:12", symbol: "heart.fill", tint: "pink"),
         .init(id: "heartRate", source: .appleHealth, title: "Heart rate", value: "71", detail: "bpm · 14:05", symbol: "heart.fill", tint: "pink"),
         .init(id: "hrv", source: .appleHealth, title: "HRV", value: "48", detail: "ms · 07:12", symbol: "heart.fill", tint: "pink"),
         .init(id: "walkingHeartRate", source: .appleHealth, title: "Walking heart rate", value: "98", detail: "bpm · 31 Oct", symbol: "heart.fill", tint: "pink"),
         .init(id: "activeEnergy", source: .appleHealth, title: "Active energy", value: "420", detail: "kcal today", symbol: "flame.fill", tint: "red", numericValue: 420),
-        .init(id: "exercise", source: .appleHealth, title: "Exercise", value: "24", detail: "min today · goal 30", symbol: "figure.run", tint: "green", numericValue: 24, targetValue: 30),
+        .init(id: "exercise", source: .appleHealth, title: "Exercise", value: "24", detail: HealthFormat.exerciseDetail(goal: 30), symbol: "figure.run", tint: "green", numericValue: 24, targetValue: 30),
         .init(id: "distance", source: .appleHealth, title: "Distance", value: "5.2 km", detail: "Walking and running today", symbol: "figure.walk.motion", tint: "mint", numericValue: 5200),
         .init(id: "workout", source: .appleHealth, title: "Last workout", value: "45m", detail: "Running · 07:30", symbol: "dumbbell.fill", tint: "green", numericValue: 2700),
         .init(id: "nextEvent", source: .calendar, title: "Up next", value: "Busy", detail: "", symbol: "calendar", tint: "blue",
@@ -263,6 +271,7 @@ enum DashboardStore {
         defaults.removeObject(forKey: sourceErrorsKey)
         CalendarPreferences.reset()
         UnitPreferences.reset()
+        StepGoal.reset()
         WidgetDesignStore.reset()
         WeatherLocationStore.clear()
         WeatherForecastCache.clear()

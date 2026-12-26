@@ -295,22 +295,22 @@ private struct MetricTileView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
-    /// Weather symbols identify most tiles. UV and tomorrow use short text
-    /// labels in small tiles, where a sun or cloud alone would be ambiguous.
+    /// Symbols identify most tiles. Metrics that share one, such as the heart
+    /// rates, use a short text label in small tiles instead. Text is always in
+    /// the primary color: the tints are too light for small letters outdoors.
     @ViewBuilder
     private func indicator(size: CGFloat, prefersText: Bool) -> some View {
-        if prefersText && descriptor.id == "uv" {
-            Text("UV")
-                .font(.system(size: size * 0.7, weight: .heavy, design: .rounded))
-                .foregroundStyle(tint)
-                .lineLimit(1).fixedSize()
-                .widgetAccentable()
-        } else if prefersText && descriptor.id == "tomorrow" {
-            Text("TMRW")
-                .font(.system(size: size * 0.5, weight: .heavy, design: .rounded))
-                .foregroundStyle(tint)
-                .lineLimit(1).fixedSize()
-                .widgetAccentable()
+        if prefersText, let label = descriptor.shortLabel, metric?.symbol != "lock.fill" {
+            HStack(spacing: 2.5 * scale) {
+                if descriptor.id == "uv" {
+                    // The UV level's color, which the label no longer carries.
+                    Capsule().fill(tint).frame(width: 3 * scale, height: labelSize(for: size))
+                }
+                Text(label)
+                    .font(.system(size: labelSize(for: size), weight: .bold).width(.condensed))
+                    .lineLimit(1).fixedSize()
+            }
+            .widgetAccentable()
         } else {
             Image(systemName: metric?.symbol ?? descriptor.symbol)
                 .font(.system(size: size * 0.85, weight: .medium))
@@ -319,6 +319,13 @@ private struct MetricTileView: View {
                 .widgetAccentable()
         }
     }
+
+    private func labelSize(for size: CGFloat) -> CGFloat {
+        max(size * 0.62, Self.smallestLabel * scale)
+    }
+
+    /// Nothing smaller stays legible at arm's length.
+    private static let smallestLabel: CGFloat = 10
 
     private var accessibilityText: String {
         guard let metric else { return "\(descriptor.name), no data" }
@@ -336,7 +343,7 @@ private struct MetricTileView: View {
 }
 
 /// The refresh button. Its label is the age of the oldest shown data in
-/// whole minutes; it turns orange when data is stale or a refresh failed.
+/// whole minutes; its icon turns orange when data is stale or a refresh failed.
 private struct SyncTileView: View {
     let tile: WidgetTile
     let context: TileContext
@@ -348,6 +355,7 @@ private struct SyncTileView: View {
     private var scale: CGFloat { context.scale }
     private var freshness: DashboardFreshness { context.freshness }
     private var isStale: Bool { freshness.isStale(at: context.now) }
+    private var needsAttention: Bool { freshness.hasError || isStale }
 
     private var symbol: String {
         freshness.hasError ? "exclamationmark.arrow.circlepath" : "arrow.clockwise"
@@ -382,15 +390,16 @@ private struct SyncTileView: View {
         return HStack(spacing: 3 * scale) {
             Image(systemName: symbol)
                 .font(.system(size: fontSize, weight: .semibold))
+                .foregroundStyle(needsAttention ? AnyShapeStyle(appearance.warningColor) : appearance.secondaryInk)
                 .widgetAccentable()
             if tile.style == .standard, let age {
                 Text(age)
                     .font(.system(size: fontSize, weight: .medium).monospacedDigit())
+                    .foregroundStyle(needsAttention ? AnyShapeStyle(HierarchicalShapeStyle.primary) : appearance.secondaryInk)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .invalidatableContent()
             }
         }
-        .foregroundStyle(freshness.hasError || isStale ? AnyShapeStyle(appearance.warningColor) : appearance.secondaryInk)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: isTrailing ? .trailing : .leading)
         .contentShape(Rectangle())
         .accessibilityElement(children: .ignore)

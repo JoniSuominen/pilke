@@ -1,53 +1,31 @@
 import SwiftUI
 
+/// One line per source. Everything a source can be set to is on its own page.
 struct SourcesView: View {
     @EnvironmentObject private var connectorManager: ConnectorManager
-    @EnvironmentObject private var todayLayout: TodayLayoutModel
+    @State private var path = SourcesView.initialPath
     @State private var showingDeleteConfirmation = false
-    @State private var confirmingOuraDisconnect = false
-    @State private var metricsSource: DataSource?
-    @State private var ouraNeedsReconnect = false
     @State private var showingPrivacy = false
-    @State private var showingCalendarSettings = false
-    @State private var showingLocationPicker = false
     @State private var pendingSource: DataSource?
-    @AppStorage(UnitPreferences.temperatureKey, store: UnitPreferences.defaults) private var temperatureUnit: TemperatureUnit = .automatic
-    @AppStorage(UnitPreferences.rainKey, store: UnitPreferences.defaults) private var rainUnit: RainUnit = .automatic
-    @AppStorage(UnitPreferences.windKey, store: UnitPreferences.defaults) private var windUnit: WindUnit = .automatic
+    @State private var choosingLocation = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 Section {
                     ForEach(DataSource.allCases) { source in
-                        sourceRow(source)
+                        NavigationLink(value: source) {
+                            SourceRow(source: source) { pendingSource = source }
+                        }
                     }
+                } footer: {
+                    OpenMeteoCredit()
                 }
 
                 Section {
-                    Picker("Temperature", selection: $temperatureUnit) {
-                        ForEach(TemperatureUnit.allCases) { Text($0.displayName).tag($0) }
-                    }
-                    Picker("Rain", selection: $rainUnit) {
-                        ForEach(RainUnit.allCases) { Text($0.displayName).tag($0) }
-                    }
-                    Picker("Wind", selection: $windUnit) {
-                        ForEach(WindUnit.allCases) { Text($0.displayName).tag($0) }
-                    }
-                } header: {
-                    Text("Units")
-                } footer: {
-                    Text("Automatic follows your iPhone's region. Changing a unit refreshes the weather.")
-                }
-                .disabled(connectorManager.isDeletingLocalData)
-                .onChange(of: temperatureUnit) { _, _ in refreshWeatherForUnits() }
-                .onChange(of: rainUnit) { _, _ in refreshWeatherForUnits() }
-                .onChange(of: windUnit) { _, _ in refreshWeatherForUnits() }
-
-                Section("Privacy") {
-                    Label("Cached values are shared locally with your widgets. Weather requests send an approximate location to Open-Meteo. Oura account access also contacts Oura and the secure sign-in service.", systemImage: "lock.shield.fill")
-                        .font(.footnote).foregroundStyle(.secondary)
                     Button("Read privacy policy") { showingPrivacy = true }
+                } footer: {
+                    Text("Values stay on this iPhone and are shared only with your widgets. Weather sends an approximate location to Open-Meteo. An Oura account also contacts Oura and the secure sign-in service.")
                 }
 
                 Section {
@@ -64,42 +42,9 @@ struct SourcesView: View {
                 }
             }
             .navigationTitle("Sources")
-            .navigationDestination(item: $metricsSource) { SourceMetricsView(source: $0) }
-            .task(id: connectorManager.connectedSources) { checkOuraScope() }
-            .onChange(of: connectorManager.activity(for: .oura).isBusy) { _, _ in checkOuraScope() }
-            .sheet(item: $pendingSource) { source in
-                PermissionPrimer(source: source, ouraMethod: connectorManager.ouraConnectionMethod) {
-                    pendingSource = nil
-                    Task {
-                        // The primer sheet is still animating away; iOS cannot present
-                        // the HealthKit permission sheet over it, so the request would hang.
-                        try? await Task.sleep(for: .milliseconds(700))
-                        await connectorManager.connect(source)
-                    }
-                } chooseCity: {
-                    pendingSource = nil
-                    showingLocationPicker = true
-                }
-            }
+            .navigationDestination(for: DataSource.self) { SourceDetailView(source: $0) }
+            .connectSheets(pendingSource: $pendingSource, choosingLocation: $choosingLocation)
             .sheet(isPresented: $showingPrivacy) { PrivacyPolicyView() }
-            .sheet(isPresented: $showingCalendarSettings) { CalendarSettingsView() }
-            .sheet(isPresented: $showingLocationPicker) {
-                LocationPickerView { location in
-                    showingLocationPicker = false
-                    Task { await connectorManager.setWeatherLocation(location) }
-                }
-            }
-            .confirmationDialog(
-                "Disconnect Oura?",
-                isPresented: $confirmingOuraDisconnect,
-                titleVisibility: .visible
-            ) {
-                Button("Disconnect", role: .destructive) {
-                    Task { await connectorManager.disconnect(.oura) }
-                }
-            } message: {
-                Text("This removes Oura values from the app and widgets. To connect again, you need to sign in to Oura.")
-            }
             .confirmationDialog(
                 "Delete local data?",
                 isPresented: $showingDeleteConfirmation,
@@ -114,192 +59,106 @@ struct SourcesView: View {
         }
     }
 
-    private func shownCount(_ source: DataSource) -> Int {
-        MetricCatalog.all.filter { $0.source == source && todayLayout.isShown($0.id) }.count
+    private static var initialPath: [DataSource] {
+        #if DEBUG
+        return ScreenshotDemo.openedSource.map { [$0] } ?? []
+        #else
+        return []
+        #endif
+    }
+}
+
+/// Open-Meteo data is licensed CC BY 4.0 and requires this credit.
+struct OpenMeteoCredit: View {
+    var body: some View {
+        Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
+            .font(.footnote)
+    }
+}
+
+/// "Weather · Helsinki · 2 min ago", or a Connect button.
+private struct SourceRow: View {
+    @EnvironmentObject private var connectorManager: ConnectorManager
+    let source: DataSource
+    let connect: () -> Void
+
+    private var activity: ConnectorManager.Activity { connectorManager.activity(for: source) }
+
+    /// The one thing on the source's page that needs a hand, if any.
+    private var problem: String? {
+        if case .failed = activity { return "Refresh failed" }
+        if connectorManager.disconnectResults[source]?.requiresAttention == true { return "Needs attention" }
+        guard connectorManager.connectedSources.contains(source) else { return nil }
+        if source == .calendar && CalendarPreferences.selectedCalendarIDs.isEmpty { return "No calendars selected" }
+        return nil
     }
 
-    /// A grant from before the wider Oura scope misses blood oxygen and heart health.
-    private func checkOuraScope() {
-        let scope = (try? OuraKeychainTokenStore().load())?.scope
-        ouraNeedsReconnect = OuraConfiguration.grantMissesRequestedScopes(scope)
-    }
-
-    /// Weather values are stored already formatted, so new units need a fetch.
-    private func refreshWeatherForUnits() {
-        guard connectorManager.connectedSources.contains(.weather) else { return }
-        Task { await connectorManager.refresh(.weather) }
-    }
-
-    private var ouraMethodBinding: Binding<OuraConnectionMethod> {
-        Binding(
-            get: { connectorManager.ouraConnectionMethod },
-            set: { method in
-                guard method != .direct || connectorManager.directOuraAvailable else { return }
-                Task { await connectorManager.setOuraConnectionMethod(method) }
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 12) {
+                name.fixedSize()
+                Spacer(minLength: 0)
+                state.fixedSize()
             }
-        )
+            VStack(alignment: .leading, spacing: 4) {
+                name
+                state
+            }
+        }
+        .frame(minHeight: 34)
+    }
+
+    private var name: some View {
+        Label(source.displayName, systemImage: source.symbol)
     }
 
     @ViewBuilder
-    private var ouraMethodPicker: some View {
-        LabeledContent("Connect through") {
-            Picker("Connect Oura through", selection: ouraMethodBinding) {
-                ForEach(OuraConnectionMethod.allCases) { method in
-                    Text(method.displayName).tag(method)
-                        .disabled(method == .direct && !connectorManager.directOuraAvailable)
-                }
-            }
-            .pickerStyle(.menu)
-            .labelsHidden()
-        }
-        .font(.subheadline)
-        .disabled(connectorManager.activity(for: .oura).isBusy || connectorManager.isDeletingLocalData)
-        if !connectorManager.directOuraAvailable {
-            Text("Oura account access is unavailable in this build. You can use sleep data that Oura shares with Apple Health.")
-                .font(.footnote).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        } else if connectorManager.connectedSources.contains(.oura) {
-            Text("Changing this disconnects Oura. Connect again to use the new method.")
-                .font(.footnote).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func sourceRow(_ source: DataSource) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: source.symbol)
-                    .frame(width: 38, height: 38)
-                    .foregroundStyle(.white)
-                    .background(sourceColor(source), in: RoundedRectangle(cornerRadius: 10))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(source.displayName).font(.headline)
-                    Text(description(source)).font(.subheadline).foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-            }
-            if case .failed(let message) = connectorManager.activity(for: source) {
-                WarningLabel(message, iconColor: .red).font(.footnote)
-            }
-            if source == .oura { ouraMethodPicker }
-            sourceButton(source)
-            Button {
-                metricsSource = source
-            } label: {
-                Label("Show on Today: \(shownCount(source)) of \(MetricCatalog.all.filter { $0.source == source }.count)",
-                      systemImage: "eye")
-            }
-            .buttonStyle(.borderless)
-            if source == .oura && ouraNeedsReconnect && connectorManager.connectedSources.contains(.oura)
-                && connectorManager.ouraConnectionMethod == .direct {
-                Button {
-                    pendingSource = .oura
-                } label: {
-                    Label("Reconnect Oura to add blood oxygen and heart health", systemImage: "arrow.triangle.2.circlepath")
-                }
-                .buttonStyle(.borderless)
-                .disabled(connectorManager.activity(for: .oura).isBusy || connectorManager.isDeletingLocalData)
-            }
-            if source == .weather && connectorManager.connectedSources.contains(source) {
-                Button {
-                    showingLocationPicker = true
-                } label: {
-                    Label("Location: \(WeatherLocationStore.location?.name ?? "Current location")", systemImage: "location")
-                }
-                .buttonStyle(.borderless)
-                .disabled(connectorManager.isDeletingLocalData || connectorManager.activity(for: .weather).isBusy)
-            }
-            if source == .weather {
-                // Open-Meteo data is licensed CC BY 4.0 and requires this credit.
-                Link("Weather data by Open-Meteo.com", destination: URL(string: "https://open-meteo.com/")!)
-                    .buttonStyle(.borderless)
-                    .font(.footnote)
-            }
-            if source == .calendar && connectorManager.connectedSources.contains(source) {
-                Button {
-                    showingCalendarSettings = true
-                } label: {
-                    Label("Choose calendars and title privacy", systemImage: "slider.horizontal.3")
-                }
-                .buttonStyle(.borderless)
-                .disabled(connectorManager.isDeletingLocalData)
-                Text(CalendarPreferences.selectedCalendarIDs.isEmpty
-                    ? "No calendars selected. Choose at least one to show events."
-                    : "Event titles are \(CalendarPreferences.showEventTitles ? "shown" : "hidden").")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
-            if let result = connectorManager.disconnectResults[source] {
-                DisconnectFeedbackView(source: source, result: result)
-            }
-        }
-        .padding(.vertical, 6)
-    }
-
-    @ViewBuilder
-    private func sourceButton(_ source: DataSource) -> some View {
-        let activity = connectorManager.activity(for: source)
+    private var state: some View {
         if activity.isBusy {
-            HStack {
-                ProgressView()
-                Text(activity == .connecting ? "Connecting…" : activity == .disconnecting ? "Disconnecting…" : "Refreshing…")
-                    .font(.subheadline).foregroundStyle(.secondary)
-            }
-            .accessibilityElement(children: .combine)
+            ProgressView().accessibilityLabel(activity.busyLabel)
+        } else if let problem {
+            WarningLabel(problem).font(.subheadline)
         } else if connectorManager.connectedSources.contains(source) {
-            Menu {
-                Button("Refresh") { Task { await connectorManager.refresh(source) } }
-                Button("Disconnect", role: .destructive) {
-                    if source == .oura && connectorManager.ouraConnectionMethod == .direct {
-                        confirmingOuraDisconnect = true
-                    } else {
-                        Task { await connectorManager.disconnect(source) }
-                    }
-                }
-            } label: {
-                HStack(spacing: 6) {
-                    Image(systemName: "checkmark.circle").foregroundStyle(.green)
-                    Text("Connected").foregroundStyle(Color.primary)
-                    Image(systemName: "chevron.up.chevron.down").imageScale(.small).foregroundStyle(.secondary)
-                }
+            TimelineView(.everyMinute) { timeline in
+                Text([place, DashboardStore.updatedAt(for: source).map { UpdatedLabel.ago(since: $0, now: timeline.date) }]
+                    .compactMap { $0 }.joined(separator: " · "))
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
             }
-            .buttonStyle(.bordered)
-            .tint(.green)
-            .accessibilityLabel("Manage connected \(source.displayName)")
         } else {
-            Button("Connect") { pendingSource = source }
+            Button("Connect", action: connect)
                 .buttonStyle(.bordered)
-                .tint(.indigo)
-                .disabled(connectorManager.isDeletingLocalData
-                    || connectorManager.disconnectResults[source]?.localCredentialsCleared == false
-                    || (source == .oura && connectorManager.ouraConnectionMethod == .direct && !connectorManager.directOuraAvailable))
+                .controlSize(.small)
+                .disabled(!connectorManager.canConnect(source))
                 .accessibilityLabel("Connect \(source.displayName)")
         }
     }
 
-    private func sourceColor(_ source: DataSource) -> Color {
+    /// Where the values come from, when that is a choice.
+    private var place: String? {
         switch source {
-        case .weather: return .orange
-        case .appleHealth: return .pink
-        case .oura: return .purple
-        case .calendar: return .blue
-        }
-    }
-
-    private func description(_ source: DataSource) -> String {
-        switch source {
-        case .weather: return "Temperature, UV index, rain, wind, air quality, and tomorrow's forecast"
-        case .appleHealth: return "Steps, activity, workouts, heart rate, and HRV"
-        case .oura:
-            return connectorManager.ouraConnectionMethod == .direct
-                ? "Readiness, sleep, stress, activity, blood oxygen, and heart health from your Oura account"
-                : "Oura sleep shared with Apple Health"
-        case .calendar: return "Calendars on this iPhone, including Google and Outlook accounts"
+        case .weather: return WeatherLocationStore.location?.name ?? "Current location"
+        case .oura: return connectorManager.ouraConnectionMethod == .direct ? "Account" : "Apple Health"
+        case .appleHealth, .calendar: return nil
         }
     }
 }
 
-private struct DisconnectFeedbackView: View {
+extension ConnectorManager {
+    func canConnect(_ source: DataSource) -> Bool {
+        !isDeletingLocalData && !activity(for: source).isBusy
+            && disconnectResults[source]?.localCredentialsCleared != false
+            && !(source == .oura && ouraConnectionMethod == .direct && !directOuraAvailable)
+    }
+}
+
+extension ConnectorManager.Activity {
+    var busyLabel: String {
+        self == .connecting ? "Connecting…" : self == .disconnecting ? "Disconnecting…" : "Refreshing…"
+    }
+}
+
+struct DisconnectFeedbackView: View {
     @EnvironmentObject private var connectorManager: ConnectorManager
     let source: DataSource
     let result: DisconnectResult
@@ -339,6 +198,44 @@ private struct DisconnectFeedbackView: View {
     }
 }
 
+extension View {
+    /// The sheets that connect a source. What was chosen runs only once the
+    /// sheet is gone: iOS cannot present the Health permission, or a second
+    /// sheet, over one that is still closing.
+    func connectSheets(pendingSource: Binding<DataSource?>, choosingLocation: Binding<Bool>) -> some View {
+        modifier(ConnectSheets(pendingSource: pendingSource, choosingLocation: choosingLocation))
+    }
+}
+
+private struct ConnectSheets: ViewModifier {
+    @EnvironmentObject private var connectorManager: ConnectorManager
+    @Binding var pendingSource: DataSource?
+    @Binding var choosingLocation: Bool
+    @State private var afterDismiss: (() -> Void)?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $pendingSource, onDismiss: {
+                afterDismiss?()
+                afterDismiss = nil
+            }) { source in
+                PermissionPrimer(source: source, ouraMethod: connectorManager.ouraConnectionMethod) {
+                    afterDismiss = { Task { await connectorManager.connect(source) } }
+                    pendingSource = nil
+                } chooseCity: {
+                    afterDismiss = { choosingLocation = true }
+                    pendingSource = nil
+                }
+            }
+            .sheet(isPresented: $choosingLocation) {
+                LocationPickerView { location in
+                    choosingLocation = false
+                    Task { await connectorManager.setWeatherLocation(location) }
+                }
+            }
+    }
+}
+
 struct PermissionPrimer: View {
     @Environment(\.dismiss) private var dismiss
     let source: DataSource
@@ -346,32 +243,58 @@ struct PermissionPrimer: View {
     let connect: () -> Void
     let chooseCity: () -> Void
 
-    private var explanation: String {
+    private struct Facts {
+        let reads: String
+        let sends: String
+        let never: String
+    }
+
+    private var facts: Facts {
         switch source {
         case .weather:
-            return "Weather comes from Open-Meteo. Use your approximate location, or choose a city if you prefer not to share location. Only a rounded coordinate is sent."
+            return Facts(
+                reads: "Your approximate location, or a city you choose instead.",
+                sends: "A coordinate rounded to about 1 km, to Open-Meteo.",
+                never: "Your exact location, or your location while the app is closed."
+            )
         case .appleHealth:
-            return "Reads your step count, active energy, exercise minutes, walking and running distance, workouts, heart rate, resting and walking heart rate, and heart rate variability from Apple Health. Pick which one each tile shows in Widgets. Nothing is written to your health records. Choose the categories to share on the next iOS screen."
+            return Facts(
+                reads: "Steps, distance, active energy, exercise and its goal, workouts, heart rates, and heart rate variability. You pick which on the next screen.",
+                sends: "Nothing. The values stay on this iPhone.",
+                never: "Writes to your health records."
+            )
         case .oura where ouraMethod == .direct:
-            return "Sign in with Oura to read your readiness, sleep, activity, stress, resilience, blood oxygen, and heart health. You can decline any category on Oura's screen. Oura and a secure sign-in service handle authorization and credential refresh. Access credentials are protected in the iOS Keychain. You can disconnect from Sources at any time."
+            return Facts(
+                reads: "Readiness, sleep, activity, stress, resilience, blood oxygen, and heart health. You can decline any on Oura's screen.",
+                sends: "Sign-in codes, to Oura and the secure sign-in service that renews them.",
+                never: "Sees your Oura password. Access is kept in the iOS Keychain."
+            )
         case .oura:
-            return "Reads sleep records from Apple Health and shows only records written by Oura. First enable Apple Health sharing in the Oura app. This connection does not include Oura Readiness or sleep scores."
+            return Facts(
+                reads: "Sleep that Oura saved in Apple Health, without Readiness or sleep scores. Turn on sharing in the Oura app first.",
+                sends: "Nothing. The values stay on this iPhone.",
+                never: "Writes to your health records."
+            )
         case .calendar:
-            return "Reads calendars on this iPhone, including Google accounts already added to iOS. After connecting, choose which calendars to include; none are selected automatically. Event titles stay hidden unless you turn them on. Your events are never changed."
+            return Facts(
+                reads: "Events from calendars you pick after connecting. None are picked for you.",
+                sends: "Nothing. Events stay on this iPhone.",
+                never: "Changes an event, or shows titles unless you turn them on."
+            )
         }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    Label("Connect \(source.displayName)", systemImage: source.symbol)
-                        .font(.title2.bold())
-                    Text(explanation).fixedSize(horizontal: false, vertical: true)
-                    Text("Your selection controls what appears in the app and widgets. Disconnecting stops using this source and clears its cached data. System permissions are managed in iOS Settings.")
-                        .font(.subheadline).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 24) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        fact("Reads", facts.reads)
+                        fact("Sends", facts.sends)
+                        fact("Never", facts.never)
+                    }
                     Button(action: connect) {
-                        Text(primaryActionTitle).frame(maxWidth: .infinity)
+                        Text(primaryActionTitle).prominentButtonLabel().frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent).controlSize(.large)
                     if source == .weather {
@@ -380,10 +303,12 @@ struct PermissionPrimer: View {
                         }
                         .buttonStyle(.bordered).controlSize(.large)
                     }
+                    Text("Disconnect any time in Sources, which also clears the cached values. iOS keeps its own permissions in Settings.")
+                        .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding()
             }
-            .navigationTitle("Your permission")
+            .navigationTitle("Connect \(source.displayName)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -391,6 +316,14 @@ struct PermissionPrimer: View {
                 }
             }
         }
+    }
+
+    private func fact(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title).font(.headline)
+            Text(text).fixedSize(horizontal: false, vertical: true)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     private var primaryActionTitle: String {

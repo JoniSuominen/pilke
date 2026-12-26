@@ -21,7 +21,8 @@ final class WidgetSnapshotRenderTests: XCTestCase {
         }
         let samples: [(String, WidgetDesign)] = WidgetDesign.starters.map { ("starter", $0) } + [
             ("formats", Self.formatsDesign),
-            ("dense", Self.denseSmallDesign)
+            ("dense", Self.denseSmallDesign),
+            ("hearts", Self.heartsDesign)
         ] + styled
         for (name, design) in samples {
             for scheme in [ColorScheme.light, .dark] {
@@ -67,6 +68,16 @@ final class WidgetSnapshotRenderTests: XCTestCase {
         WidgetTile(metricID: WidgetTile.syncID, column: 3, row: 3)
     ])
 
+    /// Metrics that share a heart symbol, in one-cell tiles.
+    private static let heartsDesign = WidgetDesign(id: "hearts", name: "Hearts", canvas: .small, tiles:
+        ["heart", "heartRate", "hrv", "walkingHeartRate", "ouraLowestHeartRate", "feelsLike", "ouraVO2Max", "readiness"]
+            .enumerated().map { WidgetTile(metricID: $1, column: $0 % 2, row: $0 / 2) })
+
+    /// Values the samples leave out, so every tile has something to draw.
+    fileprivate static let heartMetrics: [DashboardMetric] = [("walkingHeartRate", "104"), ("ouraLowestHeartRate", "51"), ("ouraVO2Max", "43")].map { id, value in
+        DashboardMetric(id: id, source: .appleHealth, title: id, value: value, detail: "", symbol: "heart.fill", tint: "pink")
+    }
+
     /// Eight one-cell tiles in a small widget.
     private static let denseSmallDesign = WidgetDesign(id: "dense", name: "Dense", canvas: .small, tiles: [
         WidgetTile(metricID: "temperature", column: 0, row: 0), WidgetTile(metricID: "uv", column: 1, row: 0),
@@ -85,7 +96,7 @@ private struct SnapshotFrame: View {
     var body: some View {
         let size = design.canvas.previewSize
         let now = Date.now
-        let metrics = WidgetPrivacy.render(DashboardMetric.defaults, mode: .showValues)
+        let metrics = WidgetPrivacy.render(DashboardMetric.defaults + WidgetSnapshotRenderTests.heartMetrics, mode: .showValues)
         TileGridView(
             design: design,
             canvas: design.canvas,

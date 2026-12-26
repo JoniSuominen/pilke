@@ -102,6 +102,15 @@ final class WidgetDesignTests: XCTestCase {
         XCTAssertNil(design.placement(of: steps, stepping: 0, 0))
     }
 
+    func testOneCellTilesNeverLookAlike() {
+        // Oura's own step and calorie counts measure the same thing as Apple Health's.
+        let duplicates: Set<String> = ["ouraSteps", "ouraActiveCalories"]
+        let marks = MetricCatalog.all.filter { !duplicates.contains($0.id) }.map { ($0.shortLabel ?? $0.symbol, $0.id) }
+        for (mark, ids) in Dictionary(grouping: marks, by: \.0) where ids.count > 1 {
+            XCTFail("\(ids.map(\.1)) all show \(mark)")
+        }
+    }
+
     func testEveryAppearanceHasAName() {
         let names = WidgetAppearance.allCases.map(\.displayName)
         XCTAssertEqual(Set(names).count, names.count)

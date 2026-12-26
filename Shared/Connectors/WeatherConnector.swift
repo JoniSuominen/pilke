@@ -343,7 +343,9 @@ enum WeatherSnapshotBuilder {
                 numericValue: temperature,
                 observedAt: observedAt,
                 // "Today" and "tomorrow" shift at the location's midnight.
-                expiresAt: tomorrowStart
+                expiresAt: tomorrowStart,
+                rangeLow: element(daily.temperatureMin, 0),
+                rangeHigh: element(daily.temperatureMax, 0)
             ))
         }
 

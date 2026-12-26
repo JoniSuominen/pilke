@@ -10,15 +10,18 @@ struct MetricDescriptor: Identifiable, Hashable {
     let symbol: String
     /// Duplicates of another source start hidden on Today.
     var shownByDefault = true
+    /// Names the value in one-cell tiles, for metrics whose symbol is shared
+    /// with another metric or says too little alone.
+    var shortLabel: String?
 }
 
 enum MetricCatalog {
     static let all: [MetricDescriptor] = [
         .init(id: "temperature", name: "Temperature", source: .weather, symbol: "thermometer.medium"),
-        .init(id: "uv", name: "UV index", source: .weather, symbol: "sun.max.fill"),
+        .init(id: "uv", name: "UV index", source: .weather, symbol: "sun.max.fill", shortLabel: "UV"),
         .init(id: "rain", name: "Rain today", source: .weather, symbol: "drop.fill"),
-        .init(id: "tomorrow", name: "Tomorrow", source: .weather, symbol: "calendar"),
-        .init(id: "feelsLike", name: "Feels like", source: .weather, symbol: "thermometer.medium"),
+        .init(id: "tomorrow", name: "Tomorrow", source: .weather, symbol: "calendar", shortLabel: "TMRW"),
+        .init(id: "feelsLike", name: "Feels like", source: .weather, symbol: "thermometer.medium", shortLabel: "FEELS"),
         .init(id: "wind", name: "Wind", source: .weather, symbol: "wind"),
         .init(id: "humidity", name: "Humidity", source: .weather, symbol: "humidity.fill"),
         .init(id: "sun", name: "Sunrise and sunset", source: .weather, symbol: "sunrise.fill"),
@@ -33,20 +36,20 @@ enum MetricCatalog {
         .init(id: "ouraTemperature", name: "Body temperature", source: .oura, symbol: "thermometer.variable"),
         .init(id: "ouraStress", name: "Stress", source: .oura, symbol: "brain.head.profile"),
         .init(id: "ouraResilience", name: "Resilience", source: .oura, symbol: "shield.lefthalf.filled"),
-        .init(id: "ouraLowestHeartRate", name: "Lowest heart rate", source: .oura, symbol: "heart.fill"),
+        .init(id: "ouraLowestHeartRate", name: "Lowest heart rate", source: .oura, symbol: "heart.fill", shortLabel: "LOW"),
         .init(id: "ouraOvernightHRV", name: "Overnight HRV", source: .oura, symbol: "waveform.path.ecg"),
         .init(id: "ouraBreathingRate", name: "Breathing rate", source: .oura, symbol: "lungs.fill"),
         .init(id: "ouraSpO2", name: "Blood oxygen", source: .oura, symbol: "drop.degreesign.fill"),
         .init(id: "ouraCardioAge", name: "Cardiovascular age", source: .oura, symbol: "heart.text.square.fill"),
-        .init(id: "ouraVO2Max", name: "VO2 max", source: .oura, symbol: "lungs.fill"),
+        .init(id: "ouraVO2Max", name: "VO2 max", source: .oura, symbol: "lungs.fill", shortLabel: "VO2"),
         .init(id: "ouraActivityScore", name: "Activity score", source: .oura, symbol: "flame.circle.fill"),
         .init(id: "ouraSteps", name: "Oura steps", source: .oura, symbol: "figure.walk", shownByDefault: false),
         .init(id: "ouraActiveCalories", name: "Oura active calories", source: .oura, symbol: "flame.fill", shownByDefault: false),
         .init(id: "steps", name: "Steps", source: .appleHealth, symbol: "figure.walk"),
-        .init(id: "heart", name: "Resting heart rate", source: .appleHealth, symbol: "heart.fill"),
-        .init(id: "heartRate", name: "Heart rate", source: .appleHealth, symbol: "heart.fill"),
-        .init(id: "hrv", name: "HRV", source: .appleHealth, symbol: "heart.fill"),
-        .init(id: "walkingHeartRate", name: "Walking heart rate", source: .appleHealth, symbol: "heart.fill"),
+        .init(id: "heart", name: "Resting heart rate", source: .appleHealth, symbol: "heart.fill", shortLabel: "RHR"),
+        .init(id: "heartRate", name: "Heart rate", source: .appleHealth, symbol: "heart.fill", shortLabel: "HR"),
+        .init(id: "hrv", name: "HRV", source: .appleHealth, symbol: "heart.fill", shortLabel: "HRV"),
+        .init(id: "walkingHeartRate", name: "Walking heart rate", source: .appleHealth, symbol: "heart.fill", shortLabel: "WALK"),
         .init(id: "activeEnergy", name: "Active energy", source: .appleHealth, symbol: "flame.fill"),
         .init(id: "exercise", name: "Exercise minutes", source: .appleHealth, symbol: "figure.run"),
         .init(id: "distance", name: "Distance", source: .appleHealth, symbol: "figure.walk.motion"),

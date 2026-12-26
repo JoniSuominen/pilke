@@ -45,8 +45,8 @@ struct AccessoryView: View {
     private func circular(_ metric: DashboardMetric) -> some View {
         if let progress = metric.gaugeProgress {
             Gauge(value: progress, in: 0...1) {
-                if metric.id == "uv" {
-                    Text("UV")
+                if let label = shortLabel(metric) {
+                    Text(label)
                 } else {
                     Image(systemName: metric.symbol)
                 }
@@ -54,7 +54,7 @@ struct AccessoryView: View {
                 VStack(spacing: 0) {
                     Text(metric.value).font(.system(size: 14, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.5)
                     if isStale {
-                        Image(systemName: "exclamationmark.arrow.circlepath").font(.system(size: 8))
+                        Image(systemName: "exclamationmark.arrow.circlepath").font(.system(size: 11, weight: .semibold))
                     }
                 }
             }
@@ -63,10 +63,14 @@ struct AccessoryView: View {
             .accessibilityLabel(spoken(metric))
         } else {
             VStack(spacing: 1) {
-                Image(systemName: metric.symbol).font(.caption2)
+                if let label = shortLabel(metric) {
+                    Text(label).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                } else {
+                    Image(systemName: metric.symbol).font(.caption2)
+                }
                 Text(shortValue(metric)).font(.system(size: 13, weight: .semibold)).lineLimit(2).minimumScaleFactor(0.5)
                 if isStale {
-                    Image(systemName: "exclamationmark.arrow.circlepath").font(.system(size: 8))
+                    Image(systemName: "exclamationmark.arrow.circlepath").font(.system(size: 11, weight: .semibold))
                 }
             }
             .privacySensitive(isSensitive(metric))
@@ -107,6 +111,12 @@ struct AccessoryView: View {
 
     private func inlineText(_ metric: DashboardMetric) -> String {
         "\(isStale ? "Stale · " : "")\(lineText(metric))"
+    }
+
+    /// The label for metrics whose symbol is shared or says too little. A
+    /// concealed value keeps its lock.
+    private func shortLabel(_ metric: DashboardMetric) -> String? {
+        metric.symbol == "lock.fill" ? nil : MetricCatalog.descriptor(for: metric.id)?.shortLabel
     }
 
     private func shortValue(_ metric: DashboardMetric) -> String {

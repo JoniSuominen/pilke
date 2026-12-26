@@ -3,7 +3,8 @@ import Foundation
 
 /// Sample data for App Store screenshots, captured in the simulator by the
 /// App Store screenshots workflow. Debug builds only: launch with
-/// `-ReadoutScreenshotDemo YES`, and optionally `-ReadoutTab <index>`.
+/// `-ReadoutScreenshotDemo YES`, and optionally `-ReadoutTab <index>` and
+/// `-ReadoutOpen <page>`: a source's raw value, `editor`, or `edit-today`.
 /// Release builds contain none of this.
 enum ScreenshotDemo {
     static var isActive: Bool {
@@ -14,11 +15,19 @@ enum ScreenshotDemo {
         UserDefaults.standard.integer(forKey: "ReadoutTab")
     }
 
+    /// The page to start on, for looking at screens below the tabs.
+    static var openedPage: String? {
+        isActive ? UserDefaults.standard.string(forKey: "ReadoutOpen") : nil
+    }
+
+    static var openedSource: DataSource? { openedPage.flatMap(DataSource.init(rawValue:)) }
+
     /// Replaces the stored data with sample values that look freshly fetched,
     /// so nothing refreshes and no permission prompt appears.
     static func seed() {
         DashboardStore.deleteLocalData()
         CalendarPreferences.showEventTitles = true
+        CalendarPreferences.selectedCalendarIDs = ["demo"]
         WeatherLocationStore.save(WeatherLocation(name: "Helsinki", detail: "Finland",
                                                   latitude: 60.17, longitude: 24.94, isCurrentLocation: false))
         let fetchedAt = Date.now.addingTimeInterval(-2 * 60)

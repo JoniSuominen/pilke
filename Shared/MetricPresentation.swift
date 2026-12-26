@@ -17,10 +17,15 @@ enum UpdatedLabel {
 
     /// "Updated 0 min ago", "Updated 3 h ago".
     static func long(since date: Date, now: Date) -> String {
+        "Updated \(ago(since: date, now: now))"
+    }
+
+    /// "0 min ago", "3 h ago", "2 d ago".
+    static func ago(since date: Date, now: Date) -> String {
         let elapsed = Self.minutes(since: date, now: now)
-        if elapsed < 60 { return "Updated \(elapsed) min ago" }
-        if elapsed < 24 * 60 { return "Updated \(elapsed / 60) h ago" }
-        return "Updated \(elapsed / (24 * 60)) d ago"
+        if elapsed < 60 { return "\(elapsed) min ago" }
+        if elapsed < 24 * 60 { return "\(elapsed / 60) h ago" }
+        return "\(elapsed / (24 * 60)) d ago"
     }
 }
 
@@ -269,6 +274,21 @@ enum UnitPreferences {
     static func reset() {
         [temperatureKey, rainKey, windKey].forEach { defaults.removeObject(forKey: $0) }
     }
+}
+
+/// The daily step goal, chosen in Sources. Apple Health stores none.
+enum StepGoal {
+    static let key = "goals.steps"
+    static let standard = 10_000
+    static let range = 1_000...50_000
+    static let increment = 500
+
+    static var current: Int {
+        let stored = UnitPreferences.defaults.integer(forKey: key)
+        return range.contains(stored) ? stored : standard
+    }
+
+    static func reset() { UnitPreferences.defaults.removeObject(forKey: key) }
 }
 
 /// Air quality index bands: the European index, or the US index where the

@@ -179,6 +179,19 @@ final class WeatherExtrasTests: XCTestCase {
         XCTAssertEqual(UnitPreferences.temperature, .automatic)
     }
 
+    func testStepGoalIsThePersonsOwnAndClearsWithLocalData() {
+        StepGoal.reset()
+        XCTAssertEqual(StepGoal.current, StepGoal.standard)
+        UnitPreferences.defaults.set(7_500, forKey: StepGoal.key)
+        XCTAssertEqual(StepGoal.current, 7_500)
+        XCTAssertEqual(HealthFormat.stepsDetail(goal: 7_500), "Goal \(7_500.formatted())")
+        UnitPreferences.defaults.set(-1, forKey: StepGoal.key)
+        XCTAssertEqual(StepGoal.current, StepGoal.standard, "A value outside the range is ignored")
+        UnitPreferences.defaults.set(7_500, forKey: StepGoal.key)
+        DashboardStore.deleteLocalData()
+        XCTAssertEqual(StepGoal.current, StepGoal.standard)
+    }
+
     func testAirQualityBandsAndHealthFormats() {
         XCTAssertEqual(AirQualityLevel.european(19).label, "Good")
         XCTAssertEqual(AirQualityLevel.european(85).label, "Very poor")

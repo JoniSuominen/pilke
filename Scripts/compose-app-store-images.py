@@ -18,10 +18,10 @@ TOP = 210
 # Screens start here, so every phone screen runs off the bottom edge alike.
 SCREEN_TOP = 640
 
-# Indigo matches the app's tint.
+# The app icon's teal and navy.
 THEMES = {
-    "light": ((88, 86, 214), (40, 36, 120)),
-    "dark": ((28, 28, 46), (8, 8, 16)),
+    "light": ((14, 98, 108), (15, 33, 52)),
+    "dark": ((22, 42, 66), (7, 16, 28)),
 }
 
 # (output name, source, theme, headline, subline)
@@ -29,7 +29,7 @@ SLIDES = [
     ("1-widgets", "widgets", "light", "Your day in one widget",
      "Weather, UV, health and your next event, side by side."),
     ("2-today", "today-light", "light", "Everything at a glance",
-     "Weather up top, then your sleep and recovery."),
+     "Your next event first, then weather, sleep and health."),
     ("3-layouts", "widgets-light", "light", "Design your own layout",
      "Choose the tiles and sizes for every widget."),
     ("4-privacy", "sources-light", "light", "No account. No ads.",

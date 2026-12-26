@@ -59,6 +59,8 @@ final class HealthKitConnector: DashboardConnector {
             }
         }
         types.insert(HKObjectType.workoutType())
+        // Holds the exercise goal the person set in Fitness.
+        types.insert(HKObjectType.activitySummaryType())
         return types
     }
 
@@ -70,20 +72,19 @@ final class HealthKitConnector: DashboardConnector {
         let unit: HKUnit
         let symbol: String
         let tint: String
-        let target: Double?
         let emptyDetail: String
         let value: (Double) -> String
         let detail: String
 
         static let all: [DailyTotal] = [
             .init(id: "activeEnergy", title: "Active energy", identifier: .activeEnergyBurned, unit: .kilocalorie(),
-                  symbol: "flame.fill", tint: "red", target: nil, emptyDetail: "No active energy recorded today",
+                  symbol: "flame.fill", tint: "red", emptyDetail: "No active energy recorded today",
                   value: { $0.formatted(.number.precision(.fractionLength(0))) }, detail: "kcal today"),
             .init(id: "exercise", title: "Exercise", identifier: .appleExerciseTime, unit: .minute(),
-                  symbol: "figure.run", tint: "green", target: 30, emptyDetail: "No exercise minutes recorded today",
-                  value: { $0.formatted(.number.precision(.fractionLength(0))) }, detail: "min today · goal 30"),
+                  symbol: "figure.run", tint: "green", emptyDetail: "No exercise minutes recorded today",
+                  value: { $0.formatted(.number.precision(.fractionLength(0))) }, detail: "min today"),
             .init(id: "distance", title: "Distance", identifier: .distanceWalkingRunning, unit: .meter(),
-                  symbol: "figure.walk.motion", tint: "mint", target: nil, emptyDetail: "No distance recorded today",
+                  symbol: "figure.walk.motion", tint: "mint", emptyDetail: "No distance recorded today",
                   value: { HealthFormat.distance(meters: $0) }, detail: "Walking and running today")
         ]
     }
@@ -105,21 +106,38 @@ final class HealthKitConnector: DashboardConnector {
         let predicate = HKQuery.predicateForSamples(withStart: start, end: .now)
         let statistics = try await statistics(for: type, predicate: predicate, options: [.cumulativeSum, .separateBySource])
         let sum = statistics?.sumQuantity()?.doubleValue(for: total.unit)
+        let goal = total.id == "exercise" && sum != nil ? await exerciseGoal() : nil
         return DashboardMetric(
             id: total.id,
             source: .appleHealth,
             title: total.title,
             value: sum.map(total.value) ?? "—",
-            detail: sum == nil ? total.emptyDetail : total.detail,
+            detail: sum == nil ? total.emptyDetail : goal.map(HealthFormat.exerciseDetail) ?? total.detail,
             symbol: total.symbol,
             tint: total.tint,
             numericValue: sum,
-            targetValue: total.target,
+            targetValue: goal,
             observedAt: sum == nil ? nil : .now,
             // Today's total must not be shown as tomorrow's.
             expiresAt: Calendar.current.date(byAdding: .day, value: 1, to: start),
             origin: Self.originNames(statistics?.sources)
         )
+    }
+
+    /// Today's exercise goal in minutes, as set in Fitness. Nil without an
+    /// activity summary, so no goal is ever made up.
+    private func exerciseGoal() async -> Double? {
+        let calendar = Calendar.current
+        var day = calendar.dateComponents([.era, .year, .month, .day], from: .now)
+        day.calendar = calendar
+        let predicate = HKQuery.predicateForActivitySummary(with: day)
+        let summary: HKActivitySummary? = await withCheckedContinuation { continuation in
+            healthStore.execute(HKActivitySummaryQuery(predicate: predicate) { _, summaries, _ in
+                continuation.resume(returning: summaries?.first)
+            })
+        }
+        let minutes = summary?.exerciseTimeGoal?.doubleValue(for: .minute()) ?? 0
+        return minutes > 0 ? minutes : nil
     }
 
     private func latestWorkout() async throws -> DashboardMetric {
@@ -207,16 +225,17 @@ final class HealthKitConnector: DashboardConnector {
         let statistics = try await statistics(for: type, predicate: predicate, options: [.cumulativeSum, .separateBySource])
         let count = statistics?.sumQuantity()?.doubleValue(for: .count())
         let value = count?.formatted(.number.precision(.fractionLength(0))) ?? "—"
+        let goal = StepGoal.current
         return DashboardMetric(
             id: "steps",
             source: .appleHealth,
             title: "Steps",
             value: value,
-            detail: count == nil ? "No step data available" : "Today · goal 10,000",
+            detail: count == nil ? "No step data available" : HealthFormat.stepsDetail(goal: goal),
             symbol: "figure.walk",
             tint: "mint",
             numericValue: count,
-            targetValue: 10000,
+            targetValue: Double(goal),
             observedAt: count == nil ? nil : .now,
             // Today's total must not be shown as tomorrow's.
             expiresAt: Calendar.current.date(byAdding: .day, value: 1, to: start),
@@ -280,6 +299,10 @@ final class HealthKitConnector: DashboardConnector {
 }
 
 enum HealthFormat {
+    static func stepsDetail(goal: Int) -> String { "Goal \(goal.formatted())" }
+
+    static func exerciseDetail(goal: Double) -> String { "min today · goal \(Int(goal.rounded()))" }
+
     /// "5.2 km" or "3.2 mi", following the iPhone's region.
     static func distance(meters: Double, locale: Locale = .current) -> String {
         Measurement(value: max(0, meters), unit: UnitLength.meters).formatted(

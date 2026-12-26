@@ -18,8 +18,8 @@ final class DashboardSectionTests: XCTestCase {
             metric("feelsLike", .weather), metric("sleep", .oura), metric("steps", .appleHealth),
             metric("hrv", .appleHealth), metric("nextEvent", .calendar)
         ])
-        XCTAssertEqual(sections.map(\.id), ["weather", "recovery", "activity", "heart", "calendar"])
-        XCTAssertEqual(sections[0].metrics.map(\.id), ["temperature", "feelsLike", "uv", "tomorrow"])
+        XCTAssertEqual(sections.map(\.id), ["calendar", "weather", "recovery", "activity", "heart"])
+        XCTAssertEqual(sections[1].metrics.map(\.id), ["temperature", "feelsLike", "uv", "tomorrow"])
     }
 
     func testLeadIsTheFirstShownTileInLayoutOrder() {
@@ -123,6 +123,55 @@ final class DashboardSectionTests: XCTestCase {
         XCTAssertEqual(Set(all), Set(MetricCatalog.all.map(\.id)))
         layout.deleteGroup("mine")
         XCTAssertEqual(layout.groups.count, 1, "The last group stays")
+    }
+
+    func testALayoutSavedInTheOldDefaultOrderMovesTheCalendarFirstOnce() throws {
+        let defaults = UserDefaults(suiteName: DashboardStore.appGroupID) ?? .standard
+        TodayLayoutStore.reset()
+        defer { TodayLayoutStore.reset() }
+        let oldOrder = ["weather", "recovery", "activity", "heart", "calendar"]
+        var old = TodayLayout.standard
+        old.groups = oldOrder.compactMap { id in old.groups.first { $0.id == id } }
+        old.setShown("uv", false)
+        defaults.set(try JSONEncoder().encode(old), forKey: "today.layout")
+        XCTAssertEqual(TodayLayoutStore.layout.groups.first?.id, "calendar")
+        XCTAssertFalse(TodayLayoutStore.layout.isShown("uv"))
+
+        // Saved again in that order, it is a choice and stays.
+        TodayLayoutStore.layout = old
+        XCTAssertEqual(TodayLayoutStore.layout.groups.map(\.id), oldOrder)
+    }
+
+    // MARK: Marks
+
+    func testMarksDrawOnlyRealScales() {
+        func value(_ id: String, _ number: Double?, target: Double? = nil, low: Double? = nil, high: Double? = nil) -> MetricMark? {
+            DashboardMetric(id: id, source: .weather, title: id, value: "", detail: "", symbol: "circle", tint: "blue",
+                            numericValue: number, targetValue: target, rangeLow: low, rangeHigh: high).mark
+        }
+        XCTAssertEqual(value("uv", 5.4, target: 11), .segments(filled: 5, total: 11))
+        XCTAssertEqual(value("uv", 14, target: 11), .segments(filled: 11, total: 11))
+        XCTAssertEqual(value("steps", 2_500, target: 10_000), .bar(0.25))
+        XCTAssertNil(value("exercise", 24), "No goal, no bar")
+        XCTAssertNil(value("heart", 62), "A heart rate has no scale")
+        guard case .range(let position, _, _)? = value("temperature", 13, low: 9, high: 17) else { return XCTFail("No range") }
+        XCTAssertEqual(position, 0.5, accuracy: 0.001)
+        guard case .range(let above, _, _)? = value("temperature", 20, low: 9, high: 17) else { return XCTFail("No range") }
+        XCTAssertEqual(above, 1, "A reading past the forecast stays on the scale")
+        XCTAssertNil(value("temperature", 9, low: 9, high: 9))
+    }
+
+    func testAgendaLeavesOutTheEventAlreadyShownAsNext() {
+        let start = Date(timeIntervalSince1970: 10_000)
+        func item(_ offset: TimeInterval, allDay: Bool = false) -> AgendaItem {
+            AgendaItem(startsAt: start + offset, endsAt: start + offset + 60, isAllDay: allDay, title: nil)
+        }
+        let agenda = DashboardMetric(id: "agenda", source: .calendar, title: "Agenda", value: "Busy", detail: "", symbol: "list.bullet",
+                                     tint: "blue", items: [item(0, allDay: true), item(0), item(0), item(600)])
+        let next = DashboardMetric(id: "nextEvent", source: .calendar, title: "Up next", value: "Busy", detail: "", symbol: "calendar",
+                                   tint: "blue", observedAt: start, endsAt: start + 60)
+        XCTAssertEqual(agenda.agendaItems(besides: next), [item(0, allDay: true), item(0), item(600)])
+        XCTAssertEqual(agenda.agendaItems(besides: nil).count, 4)
     }
 
     func testLayoutRoundTripsThroughJSON() throws {

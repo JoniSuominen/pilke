@@ -284,7 +284,7 @@ final class OuraAPIConnector: DashboardConnector {
         let extras = await OuraExtraRecords(activity: activity, stress: stress, resilience: resilience, spo2: spo2,
                                             sleepTime: sleepTime, cardiovascularAge: cardio, vo2Max: vo2)
         try checkOperation(operation)
-        return Self.dashboardMetrics(readiness: records.0, dailySleep: records.1, sleep: records.2)
+        return Self.dashboardMetrics(readiness: records.0, dailySleep: records.1, sleep: records.2, now: date)
             + Self.extraMetrics(readiness: records.0, dailySleep: records.1, sleep: records.2, extras: extras, now: date)
     }
 
@@ -486,13 +486,13 @@ final class OuraAPIConnector: DashboardConnector {
     }
 
     static func dashboardMetrics(readiness: [OuraDailyReadiness], dailySleep: [OuraDailySleep],
-                                 sleep: [OuraSleepPeriod]) -> [DashboardMetric] {
+                                 sleep: [OuraSleepPeriod], now: Date = .now) -> [DashboardMetric] {
         let latestReadiness = readiness.filter { validScore($0.score) != nil }.max { $0.day < $1.day }
         let readinessScore = validScore(latestReadiness?.score)
         let readinessMetric = DashboardMetric(
             id: "readiness", source: .oura, title: "Readiness",
             value: readinessScore.map(String.init) ?? "—",
-            detail: latestReadiness.map { "Oura · \($0.day)" } ?? "No recent Oura readiness data",
+            detail: latestReadiness.map { dayText($0.day, now: now) } ?? "No recent Oura readiness data",
             symbol: "bolt.heart.fill", tint: "violet",
             numericValue: readinessScore.map(Double.init), targetValue: 100,
             observedAt: latestReadiness.flatMap { observationDate(timestamp: $0.timestamp, day: $0.day) },
@@ -504,12 +504,12 @@ final class OuraAPIConnector: DashboardConnector {
         let duration = mainSleep?.totalSleepDuration.flatMap { $0 > 0 && $0 <= 86_400 ? $0 : nil }
         let sleepScore = validScore(summary?.score)
         var sleepDetail = sleepScore.map { "Score \($0)" } ?? "Oura sleep"
-        if let sleepDay { sleepDetail += " · \(sleepDay)" }
+        if let sleepDay { sleepDetail += " · \(dayText(sleepDay, now: now))" }
         if duration == nil && sleepScore == nil { sleepDetail = "No recent Oura sleep data" }
         let sleepMetric = DashboardMetric(
             id: "sleep", source: .oura, title: "Sleep",
             value: duration.map(formatDuration) ?? sleepScore.map(String.init) ?? "—",
-            detail: duration == nil && sleepScore != nil ? "Sleep score · \(sleepDay ?? "")" : sleepDetail,
+            detail: duration == nil && sleepScore != nil ? (["Sleep score"] + [sleepDay.map { dayText($0, now: now) }].compactMap { $0 }).joined(separator: " · ") : sleepDetail,
             symbol: "moon.stars.fill", tint: "indigo",
             numericValue: duration.map(Double.init) ?? sleepScore.map(Double.init),
             targetValue: duration != nil ? nil : 100,

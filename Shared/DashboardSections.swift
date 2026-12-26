@@ -3,13 +3,14 @@ import SwiftUI
 
 /// The default Today groups. Tiles are grouped by what they describe rather
 /// than by the connector that fetched them, so Oura and Apple Health values
-/// sit together. People can rearrange everything in TodayLayout.
+/// sit together. The calendar leads because it is the only group with a
+/// deadline. People can rearrange everything in TodayLayout.
 enum DashboardCategory: String, CaseIterable, Identifiable {
+    case calendar
     case weather
     case recovery
     case activity
     case heart
-    case calendar
 
     var id: String { rawValue }
 
@@ -188,6 +189,9 @@ struct TodayLayout: Codable, Equatable {
 
 enum TodayLayoutStore {
     private static let key = "today.layout"
+    /// 1 once a layout was saved with the calendar as the default first group.
+    private static let orderVersionKey = "today.layoutOrderVersion"
+    private static let firstDefaultOrder = ["weather", "recovery", "activity", "heart", "calendar"]
 
     private static var defaults: UserDefaults {
         UserDefaults(suiteName: DashboardStore.appGroupID) ?? .standard
@@ -197,13 +201,22 @@ enum TodayLayoutStore {
         get {
             guard let data = defaults.data(forKey: key),
                   let layout = try? JSONDecoder().decode(TodayLayout.self, from: data) else { return .standard }
-            return layout.normalized()
+            var current = layout.normalized()
+            // Groups nobody reordered follow the new default order.
+            if defaults.integer(forKey: orderVersionKey) < 1, current.groups.map(\.id) == firstDefaultOrder {
+                current.moveGroups(from: IndexSet(integer: current.groups.count - 1), to: 0)
+            }
+            return current
         }
-        set { defaults.set(try? JSONEncoder().encode(newValue), forKey: key) }
+        set {
+            defaults.set(try? JSONEncoder().encode(newValue), forKey: key)
+            defaults.set(1, forKey: orderVersionKey)
+        }
     }
 
     static func reset() {
         defaults.removeObject(forKey: key)
+        defaults.removeObject(forKey: orderVersionKey)
     }
 }
 
