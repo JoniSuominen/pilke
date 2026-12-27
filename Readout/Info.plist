@@ -41,6 +41,8 @@
 	<array><string>fetch</string></array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Reads upcoming events from the calendars you select to show your next event in the app and widgets.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Shows due reminders from the lists you select in the agenda, in the app and widgets.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Reads steps, activity, workouts, heart rate, resting and walking heart rate, heart rate variability, your exercise goal, and sleep to show them in the app and widgets.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>

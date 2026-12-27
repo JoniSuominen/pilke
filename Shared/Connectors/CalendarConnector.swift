@@ -33,7 +33,8 @@ final class CalendarConnector: DashboardConnector {
         }
 
         let selectedIDs = CalendarPreferences.selectedCalendarIDs
-        guard !selectedIDs.isEmpty else {
+        let reminderListIDs = Self.canReadReminders ? CalendarPreferences.selectedReminderListIDs : []
+        guard !selectedIDs.isEmpty || !reminderListIDs.isEmpty else {
             return Self.emptyMetrics("Choose calendars in Sources")
         }
         let availableCalendars = eventStore.calendars(for: .event)
@@ -42,15 +43,18 @@ final class CalendarConnector: DashboardConnector {
             selection: selectedIDs
         )
         let calendars = availableCalendars.filter { availableSelectedIDs.contains($0.calendarIdentifier) }
-        guard !calendars.isEmpty else {
+        guard !calendars.isEmpty || !reminderListIDs.isEmpty else {
             return Self.emptyMetrics("Selected calendars are unavailable")
         }
 
         let now = Date.now
         let end = Calendar.current.date(byAdding: .day, value: 7, to: now) ?? now
-        // Never pass nil: EventKit interprets that as every available calendar.
-        let predicate = eventStore.predicateForEvents(withStart: now, end: end, calendars: calendars)
-        let events = eventStore.events(matching: predicate).map {
+        let reminders = await Self.dueReminders(before: end, listIDs: reminderListIDs)
+        // Never pass nil or no calendars: EventKit reads that as every calendar.
+        let found = calendars.isEmpty ? [] : eventStore.events(
+            matching: eventStore.predicateForEvents(withStart: now, end: end, calendars: calendars)
+        )
+        let events = found.map {
             CalendarEventSummary(
                 calendarID: $0.calendar.calendarIdentifier,
                 title: $0.title,
@@ -66,7 +70,9 @@ final class CalendarConnector: DashboardConnector {
         )
         let agenda = CalendarSnapshotBuilder.agenda(
             in: events,
+            reminders: reminders,
             selectedCalendarIDs: selectedIDs,
+            selectedReminderListIDs: reminderListIDs,
             now: now,
             showEventTitles: CalendarPreferences.showEventTitles
         )
@@ -74,6 +80,29 @@ final class CalendarConnector: DashboardConnector {
             CalendarSnapshotBuilder.metric(for: nextEvent, showEventTitles: CalendarPreferences.showEventTitles),
             CalendarSnapshotBuilder.agendaMetric(for: agenda)
         ]
+    }
+
+    static var canReadReminders: Bool {
+        EKEventStore.authorizationStatus(for: .reminder) == .fullAccess
+    }
+
+    /// Open reminders with a due date, late ones included. Read only.
+    private static func dueReminders(before end: Date, listIDs: Set<String>) async -> [ReminderSummary] {
+        guard !listIDs.isEmpty else { return [] }
+        // A store made before access was granted keeps answering with nothing.
+        let store = EKEventStore()
+        let lists = store.calendars(for: .reminder).filter { listIDs.contains($0.calendarIdentifier) }
+        // As with events, no lists would mean every list.
+        guard !lists.isEmpty else { return [] }
+        let predicate = store.predicateForIncompleteReminders(withDueDateStarting: nil, ending: end, calendars: lists)
+        return await withCheckedContinuation { continuation in
+            store.fetchReminders(matching: predicate) { reminders in
+                // Also keeps the store alive until it has answered.
+                withExtendedLifetime(store) {
+                    continuation.resume(returning: (reminders ?? []).compactMap(ReminderSummary.init))
+                }
+            }
+        }
     }
 
     private static func emptyMetrics(_ detail: String) -> [DashboardMetric] {
@@ -86,5 +115,14 @@ final class CalendarConnector: DashboardConnector {
     func disconnect() async -> DisconnectResult {
         // EventKit has no per-app revocation API. Users revoke access in Settings.
         return .localOnly
+    }
+}
+
+extension ReminderSummary {
+    /// Nil without a due date, since it has no place in time.
+    init?(_ reminder: EKReminder) {
+        guard let due = reminder.dueDateComponents,
+              let date = (due.calendar ?? .current).date(from: due) else { return nil }
+        self.init(listID: reminder.calendar?.calendarIdentifier ?? "", title: reminder.title, dueAt: date, hasTime: due.hour != nil)
     }
 }

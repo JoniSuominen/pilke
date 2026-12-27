@@ -5,6 +5,7 @@ import WidgetKit
 /// remain in EventKit; only the selected identifiers are persisted.
 enum CalendarPreferences {
     private static let selectedIDsKey = "calendar.selectedCalendarIDs"
+    private static let reminderListIDsKey = "calendar.selectedReminderListIDs"
     private static let titlesKey = "calendar.showEventTitles"
     private static let revisionKey = "calendar.preferencesRevision"
 
@@ -22,7 +23,19 @@ enum CalendarPreferences {
         }
     }
 
-    /// Titles are private unless the user explicitly allows them. The public
+    /// Reminder lists whose due reminders join the agenda. Like calendars,
+    /// none are picked until the user picks them.
+    static var selectedReminderListIDs: Set<String> {
+        get { Set(defaults.stringArray(forKey: reminderListIDsKey) ?? []) }
+        set {
+            guard newValue != selectedReminderListIDs else { return }
+            defaults.set(newValue.sorted(), forKey: reminderListIDsKey)
+            incrementRevision()
+            invalidateSnapshot()
+        }
+    }
+
+    /// Titles of events and reminders are private unless the user explicitly allows them. The public
     /// metric value remains "Busy" even after opting in.
     static var showEventTitles: Bool {
         get { defaults.bool(forKey: titlesKey) }
@@ -36,6 +49,7 @@ enum CalendarPreferences {
 
     static func reset() {
         defaults.removeObject(forKey: selectedIDsKey)
+        defaults.removeObject(forKey: reminderListIDsKey)
         defaults.removeObject(forKey: titlesKey)
         incrementRevision()
         invalidateSnapshot()
@@ -64,6 +78,15 @@ struct CalendarEventSummary: Equatable {
     let isAllDay: Bool
 }
 
+/// The minimum reminder data used while building a snapshot. This is never stored.
+struct ReminderSummary: Equatable, Sendable {
+    let listID: String
+    let title: String?
+    let dueAt: Date
+    /// False when only a day is set.
+    let hasTime: Bool
+}
+
 enum CalendarSnapshotBuilder {
     static func selectedIDs(availableIDs: [String], selection: Set<String>) -> Set<String> {
         selection.intersection(availableIDs)
@@ -84,30 +107,45 @@ enum CalendarSnapshotBuilder {
     }
 
     static let agendaLimit = 5
+    /// Late reminders never push the coming day off the agenda.
+    static let lateReminderLimit = 2
 
-    /// All-day events in progress come first, then timed events by start.
-    /// Titles are kept only when the user allows them.
+    /// Late reminders come first, then what lasts all day today, then the
+    /// rest by time. Titles are kept only when the user allows them.
     static func agenda(
         in events: [CalendarEventSummary],
+        reminders: [ReminderSummary] = [],
         selectedCalendarIDs: Set<String>,
+        selectedReminderListIDs: Set<String> = [],
         now: Date,
         showEventTitles: Bool
     ) -> [AgendaItem] {
+        func shownTitle(_ title: String?) -> String? {
+            let title = title?.trimmingCharacters(in: .whitespacesAndNewlines)
+            return showEventTitles && title?.isEmpty == false ? title : nil
+        }
         let horizon = Calendar.current.date(byAdding: .day, value: 7, to: now) ?? now
         let upcoming = events.filter {
             selectedCalendarIDs.contains($0.calendarID) && $0.endsAt > now && $0.startsAt < horizon
         }
-        let allDay = upcoming.filter { $0.isAllDay && $0.startsAt <= now }.sorted { $0.endsAt < $1.endsAt }
-        let timed = upcoming.filter { !$0.isAllDay }.sorted { $0.startsAt < $1.startsAt }
-        return (allDay + timed).prefix(agendaLimit).map { event in
-            let title = event.title?.trimmingCharacters(in: .whitespacesAndNewlines)
-            return AgendaItem(
-                startsAt: event.startsAt,
-                endsAt: event.endsAt,
-                isAllDay: event.isAllDay,
-                title: showEventTitles && title?.isEmpty == false ? title : nil
-            )
+        func item(_ event: CalendarEventSummary) -> AgendaItem {
+            AgendaItem(startsAt: event.startsAt, endsAt: event.endsAt, isAllDay: event.isAllDay, title: shownTitle(event.title))
         }
+        let allDay = upcoming.filter { $0.isAllDay && $0.startsAt <= now }.sorted { $0.endsAt < $1.endsAt }.map(item)
+        let timed = upcoming.filter { !$0.isAllDay }.map(item)
+
+        let due = reminders
+            .filter { selectedReminderListIDs.contains($0.listID) && $0.dueAt < horizon }
+            .map { AgendaItem(startsAt: $0.dueAt, endsAt: $0.dueAt, isAllDay: !$0.hasTime, title: shownTitle($0.title), isReminder: true) }
+            .sorted { $0.startsAt < $1.startsAt }
+        let late = due.filter { EventTiming.isLate($0, now: now) }
+        let coming = due.filter { !EventTiming.isLate($0, now: now) }
+        let dueToday = coming.filter { $0.isAllDay && $0.startsAt <= now }
+        let dueLater = coming.filter { !$0.isAllDay || $0.startsAt > now }
+
+        let ordered = Array(late.suffix(lateReminderLimit)) + allDay + dueToday
+            + (timed + dueLater).sorted { $0.startsAt < $1.startsAt }
+        return Array(ordered.prefix(agendaLimit))
     }
 
     static func agendaMetric(for items: [AgendaItem], emptyDetail: String = "Next 7 days") -> DashboardMetric {
@@ -119,9 +157,10 @@ enum CalendarSnapshotBuilder {
             detail: items.isEmpty ? emptyDetail : "",
             symbol: "list.bullet",
             tint: "blue",
-            observedAt: items.first { !$0.isAllDay }?.startsAt,
-            // Refetch as soon as any listed event ends.
-            expiresAt: items.map(\.endsAt).min(),
+            observedAt: items.first { !$0.isAllDay && $0.isReminder != true }?.startsAt,
+            // Refetch as soon as any listed event ends. A reminder stays until
+            // it is done, so its due time must not empty the tile.
+            expiresAt: items.filter { $0.isReminder != true }.map(\.endsAt).min(),
             items: items
         )
     }

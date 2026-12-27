@@ -18,6 +18,7 @@ enum ReadoutBackgroundRefresh {
                     if case .failed = manager.activity(for: $0) { return false }
                     return true
                 }
+                await UVAlerts.finishUpdating()
                 refreshTask.setTaskCompleted(success: succeeded)
             }
             refreshTask.expirationHandler = { operation.cancel() }

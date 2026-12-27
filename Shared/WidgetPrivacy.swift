@@ -1,7 +1,7 @@
 import Foundation
 
 enum WidgetPrivacyMode: String, CaseIterable, Identifiable {
-    /// Always conceal health measurements and event titles, even when unlocked.
+    /// Always conceal health measurements and event and reminder titles, even when unlocked.
     case discreet
     /// Show authorized values with SwiftUI privacy sensitivity for iOS redaction.
     case showValues
@@ -116,7 +116,8 @@ enum WidgetPrivacy {
                 startsAt: item.startsAt,
                 endsAt: item.endsAt,
                 isAllDay: item.isAllDay,
-                title: mode == .showValues ? item.title : nil
+                title: mode == .showValues ? item.title : nil,
+                isReminder: item.isReminder
             )
         }
         return DashboardMetric(
@@ -127,7 +128,7 @@ enum WidgetPrivacy {
             detail: items.isEmpty ? "Selected calendars" : "",
             symbol: "list.bullet",
             tint: "blue",
-            observedAt: items.first { !$0.isAllDay }?.startsAt,
+            observedAt: items.first { !$0.isAllDay && $0.isReminder != true }?.startsAt,
             expiresAt: metric.expiresAt,
             items: items
         )

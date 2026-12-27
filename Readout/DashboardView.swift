@@ -379,8 +379,9 @@ private struct AgendaReading: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title).font(.subheadline)
             ForEach(Array(items.prefix(MetricReading.agendaLines).enumerated()), id: \.offset) { _, item in
-                (Text(EventTiming.agendaText(item, now: now)).bold() + Text(" " + (item.title ?? "Busy")))
+                (Text(EventTiming.agendaText(item, now: now)).bold() + Text(" ") + item.labelText)
                     .font(.subheadline)
+                    .accessibilityLabel(EventTiming.spokenAgenda(item, now: now))
             }
             if items.count > MetricReading.agendaLines {
                 Text("\(items.count - MetricReading.agendaLines) more").font(.caption).foregroundStyle(.secondary)

@@ -24,6 +24,8 @@
 	<string>$(OURA_BROKER_URL)</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>Reads upcoming events from the calendars you select so the widget can show your next event.</string>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Shows due reminders from the lists you select in the agenda.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Reads the Health data you allowed so the widget can show it and refresh it.</string>
 	<key>NSExtension</key>

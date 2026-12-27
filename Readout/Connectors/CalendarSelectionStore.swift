@@ -2,6 +2,7 @@ import Combine
 import EventKit
 import Foundation
 
+/// A calendar or a reminder list.
 struct SelectableCalendar: Identifiable, Equatable {
     let id: String
     let title: String
@@ -48,13 +49,54 @@ final class CalendarSelectionStore: ObservableObject {
             errorMessage = "Connect Calendar and allow full access before choosing calendars. You can change access in Settings."
             return
         }
-        calendars = readCalendars().sorted {
+        calendars = readCalendars().sortedByAccount()
+        errorMessage = nil
+    }
+}
+
+private extension [SelectableCalendar] {
+    func sortedByAccount() -> [SelectableCalendar] {
+        sorted {
             let accountOrder = $0.accountName.localizedStandardCompare($1.accountName)
             if accountOrder != .orderedSame { return accountOrder == .orderedAscending }
             let titleOrder = $0.title.localizedStandardCompare($1.title)
             if titleOrder != .orderedSame { return titleOrder == .orderedAscending }
             return $0.id < $1.id
         }
-        errorMessage = nil
+    }
+}
+
+/// The reminder lists on this iPhone. Reading them needs its own permission,
+/// asked for only when the user turns reminders on.
+@MainActor
+final class ReminderListStore: ObservableObject {
+    @Published private(set) var lists: [SelectableCalendar] = []
+    @Published private(set) var status: EKAuthorizationStatus
+
+    private let authorizationStatus: () -> EKAuthorizationStatus
+    private let readLists: () -> [SelectableCalendar]
+
+    init(
+        authorizationStatus: @escaping () -> EKAuthorizationStatus = { EKEventStore.authorizationStatus(for: .reminder) },
+        // A new store each time: one made before access was granted stays empty.
+        readLists: @escaping () -> [SelectableCalendar] = {
+            EKEventStore().calendars(for: .reminder).map {
+                SelectableCalendar(id: $0.calendarIdentifier, title: $0.title, accountName: $0.source?.title ?? "")
+            }
+        }
+    ) {
+        self.authorizationStatus = authorizationStatus
+        self.readLists = readLists
+        status = authorizationStatus()
+    }
+
+    func load() {
+        status = authorizationStatus()
+        lists = status == .fullAccess ? readLists().sortedByAccount() : []
+    }
+
+    func requestAccess() async {
+        _ = try? await EKEventStore().requestFullAccessToReminders()
+        load()
     }
 }

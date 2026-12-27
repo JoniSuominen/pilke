@@ -275,7 +275,7 @@ private struct MetricTileView: View {
         }
     }
 
-    /// One event per grid row: when it starts, then its title. A one-column
+    /// One event or reminder per grid row: when it starts, then its title. A one-column
     /// tile shows only the times.
     private var agenda: some View {
         let rowHeight = size.height / CGFloat(max(1, tile.height))
@@ -294,7 +294,8 @@ private struct MetricTileView: View {
             } else {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, item in
                     (Text(EventTiming.agendaText(item, now: context.now)).fontWeight(.semibold)
-                        + Text(tile.width >= 2 ? " " + (item.title ?? "Busy") : ""))
+                        + Text(tile.width >= 2 ? " " : "")
+                        + (tile.width >= 2 ? item.labelText : Text("")))
                         .font(.system(size: fontSize))
                         .lineLimit(1).minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -345,13 +346,20 @@ private struct MetricTileView: View {
         }
         if descriptor.id == "agenda", let items = metric.items, !items.isEmpty {
             let lines = items.prefix(max(1, tile.height)).map {
-                "\(EventTiming.agendaText($0, now: context.now)) \($0.title ?? "Busy")"
+                EventTiming.spokenAgenda($0, now: context.now)
             }
             return (["Agenda"] + lines).joined(separator: ", ")
         }
         let text = [title, value, detail].filter { !$0.isEmpty }.joined(separator: ", ")
         // VoiceOver does not reliably read the dash in a time span as "to".
         return descriptor.id == "uvHours" ? text.replacingOccurrences(of: "–", with: " to ") : text
+    }
+}
+
+extension AgendaItem {
+    /// The title. A reminder has an empty circle before it, as in Reminders.
+    var labelText: Text {
+        isReminder == true ? Text("\(Image(systemName: "circle")) \(displayTitle)") : Text(displayTitle)
     }
 }
 

@@ -32,9 +32,9 @@ final class ConnectorManager: ObservableObject {
     private let connectors: [DataSource: any DashboardConnector]
     private let directOuraConnector: any DashboardConnector
     private var operationIDs: [DataSource: UUID] = [:]
-    /// Only the app's own manager drives Health background delivery, never
-    /// one built with test connectors.
-    private let drivesHealthDelivery: Bool
+    /// Only the app's own manager drives Health background delivery and UV
+    /// alerts, never one built with test connectors.
+    private let isAppManager: Bool
     private var isResetting = false
     private var isSwitchingOura = false
     private var resetRevision = 0
@@ -53,7 +53,7 @@ final class ConnectorManager: ObservableObject {
         if connectors == nil, ScreenshotDemo.isActive { local = ScreenshotDemo.connectors }
         #endif
         self.connectors = Dictionary(uniqueKeysWithValues: local.map { ($0.source, $0) })
-        drivesHealthDelivery = connectors == nil
+        isAppManager = connectors == nil
         self.directOuraConnector = directOuraConnector ?? OuraAPIConnector(authenticator: OuraOAuthAuthenticator())
         let defaults = UserDefaults(suiteName: DashboardStore.appGroupID) ?? .standard
         ouraConnectionMethod = OuraConnectionMethod(rawValue: defaults.string(forKey: Self.methodKey) ?? "") ?? .appleHealth
@@ -74,7 +74,7 @@ final class ConnectorManager: ObservableObject {
     }
 
     private func updateHealthDelivery() {
-        guard drivesHealthDelivery else { return }
+        guard isAppManager else { return }
         HealthBackgroundDelivery.update(connected: connectedSources, ouraMethod: ouraConnectionMethod)
     }
 
@@ -276,6 +276,7 @@ final class ConnectorManager: ObservableObject {
         operationIDs.removeAll()
         // A pending authorization cannot restore a deleted snapshot.
         DashboardStore.deleteLocalData()
+        UVAlertSettings.reset()
         preferences.removeObject(forKey: Self.methodKey)
         connectedSources = []
         metrics = []
@@ -285,6 +286,7 @@ final class ConnectorManager: ObservableObject {
         dataDeletionResult = nil
         ouraConnectionMethod = .appleHealth
         ReadoutBackgroundRefresh.cancel()
+        publishChanges()
         WidgetCenter.shared.reloadAllTimelines()
         // Clear credentials even if the account never finished connecting.
         let result = await directOuraConnector.disconnect()
@@ -348,5 +350,15 @@ final class ConnectorManager: ObservableObject {
     private func synchronizeFromStore() {
         metrics = DashboardStore.metrics
         updatedAt = DashboardStore.updatedAt
+        publishChanges()
+    }
+
+    /// Hands changed data to what works from it outside the app's screens.
+    private func publishChanges() {
+        guard isAppManager else { return }
+        #if DEBUG
+        if ScreenshotDemo.isActive { return }
+        #endif
+        UVAlerts.update()
     }
 }

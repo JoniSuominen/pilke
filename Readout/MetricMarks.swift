@@ -38,7 +38,7 @@ extension DashboardMetric {
     func agendaItems(besides next: DashboardMetric?) -> [AgendaItem] {
         var items = self.items ?? []
         if let start = next?.observedAt,
-           let index = items.firstIndex(where: { !$0.isAllDay && $0.startsAt == start && $0.endsAt == next?.endsAt }) {
+           let index = items.firstIndex(where: { !$0.isAllDay && $0.isReminder != true && $0.startsAt == start && $0.endsAt == next?.endsAt }) {
             items.remove(at: index)
         }
         return items

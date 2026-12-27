@@ -70,9 +70,30 @@ enum EventTiming {
         return startText(start, now: now)
     }
 
-    /// The time column of an agenda line: "All day", "Now", "in 25m", "14:30".
-    static func agendaText(_ item: AgendaItem, now: Date) -> String {
-        item.isAllDay ? "All day" : compactText(start: item.startsAt, end: item.endsAt, now: now)
+    /// The time column of an agenda line: "All day", "Now", "in 25m", "14:30",
+    /// and for reminders also "Late", or the day when no time is set.
+    static func agendaText(_ item: AgendaItem, now: Date, calendar: Calendar = .current) -> String {
+        guard item.isReminder == true else {
+            return item.isAllDay ? "All day" : compactText(start: item.startsAt, end: item.endsAt, now: now)
+        }
+        if isLate(item, now: now, calendar: calendar) { return "Late" }
+        guard item.isAllDay else { return compactText(start: item.startsAt, end: nil, now: now) }
+        if calendar.isDate(item.startsAt, inSameDayAs: now) { return "Today" }
+        if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now),
+           calendar.isDate(item.startsAt, inSameDayAs: tomorrow) { return "Tomorrow" }
+        return item.startsAt.formatted(.dateTime.weekday(.abbreviated))
+    }
+
+    /// A reminder without a time is due all day, so it is late only the day after.
+    static func isLate(_ item: AgendaItem, now: Date, calendar: Calendar = .current) -> Bool {
+        guard item.isReminder == true else { return false }
+        return item.startsAt < (item.isAllDay ? calendar.startOfDay(for: now) : now)
+    }
+
+    /// An agenda line for VoiceOver, which cannot see the reminder's circle.
+    static func spokenAgenda(_ item: AgendaItem, now: Date) -> String {
+        let kind = item.isReminder == true && item.title != nil ? "Reminder, " : ""
+        return "\(kind)\(agendaText(item, now: now)) \(item.displayTitle)"
     }
 }
 

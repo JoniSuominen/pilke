@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// Everything about one source: its state, its settings, and disconnecting.
 struct SourceDetailView: View {
@@ -15,6 +16,10 @@ struct SourceDetailView: View {
     @AppStorage(UnitPreferences.rainKey, store: UnitPreferences.defaults) private var rainUnit: RainUnit = .automatic
     @AppStorage(UnitPreferences.windKey, store: UnitPreferences.defaults) private var windUnit: WindUnit = .automatic
     @AppStorage(StepGoal.key, store: UnitPreferences.defaults) private var stepGoal = StepGoal.standard
+    @AppStorage(UVAlertSettings.isOnKey, store: UnitPreferences.defaults) private var uvAlertsOn = false
+    @AppStorage(UVAlertSettings.levelKey, store: UnitPreferences.defaults) private var uvAlertLevel = UVAlertLevel.moderate
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var notificationsBlocked = false
 
     private var activity: ConnectorManager.Activity { connectorManager.activity(for: source) }
     private var isConnected: Bool { connectorManager.connectedSources.contains(source) }
@@ -99,7 +104,7 @@ struct SourceDetailView: View {
             return connectorManager.ouraConnectionMethod == .direct
                 ? "Readiness, sleep, stress, activity, blood oxygen, and heart health from your Oura account."
                 : "Oura sleep shared with Apple Health."
-        case .calendar: return "Calendars on this iPhone, including Google and Outlook accounts."
+        case .calendar: return "Calendars on this iPhone, including Google and Outlook accounts, and your reminders if you add them."
         }
     }
 
@@ -114,6 +119,7 @@ struct SourceDetailView: View {
                 }
                 .disabled(isLocked)
             }
+            uvAlertSection
         }
         Section {
             Picker("Temperature", selection: $temperatureUnit) {
@@ -138,6 +144,51 @@ struct SourceDetailView: View {
         .onChange(of: temperatureUnit) { _, _ in refreshIfConnected() }
         .onChange(of: rainUnit) { _, _ in refreshIfConnected() }
         .onChange(of: windUnit) { _, _ in refreshIfConnected() }
+    }
+
+    private var uvAlertSection: some View {
+        Section {
+            Toggle("UV alert", isOn: uvAlertBinding)
+            if uvAlertsOn {
+                Picker("When UV is", selection: $uvAlertLevel) {
+                    ForEach(UVAlertLevel.allCases) { Text($0.displayName).tag($0) }
+                }
+                .onChange(of: uvAlertLevel) { _, _ in UVAlerts.update() }
+            }
+            if notificationsBlocked {
+                WarningLabel("Notifications are off for Readout.")
+                Link("Open Settings", destination: URL(string: UIApplication.openNotificationSettingsURLString)!)
+            }
+        } footer: {
+            Text("One alert a day at most, 30 minutes before UV reaches this level. It uses the last forecast, so open Readout after you travel.")
+        }
+        .disabled(connectorManager.isDeletingLocalData)
+        .task(id: scenePhase) { await checkNotifications() }
+    }
+
+    /// The system prompt appears only when the alert is turned on. A refusal
+    /// turns the switch back off, since nothing would be sent.
+    private var uvAlertBinding: Binding<Bool> {
+        Binding(
+            get: { uvAlertsOn },
+            set: { isOn in
+                uvAlertsOn = isOn
+                notificationsBlocked = false
+                Task {
+                    if isOn, !(await UVAlerts.requestPermission()) {
+                        uvAlertsOn = false
+                        notificationsBlocked = true
+                    }
+                    UVAlerts.update()
+                }
+            }
+        )
+    }
+
+    /// Permission can be taken away in Settings after the alert was turned on.
+    private func checkNotifications() async {
+        guard scenePhase == .active, uvAlertsOn || notificationsBlocked else { return }
+        notificationsBlocked = !(await UVAlerts.isAllowed())
     }
 
     private func refreshIfConnected() {
@@ -214,12 +265,12 @@ struct SourceDetailView: View {
 
     private var calendarSection: some View {
         Section {
-            Button("Choose calendars and title privacy") { showingCalendarSettings = true }
+            Button("Choose calendars and reminders") { showingCalendarSettings = true }
                 .disabled(connectorManager.isDeletingLocalData)
         } footer: {
-            Text(CalendarPreferences.selectedCalendarIDs.isEmpty
+            Text(CalendarPreferences.selectedCalendarIDs.isEmpty && CalendarPreferences.selectedReminderListIDs.isEmpty
                 ? "No calendars selected. Choose at least one to show events."
-                : "Event titles are \(CalendarPreferences.showEventTitles ? "shown" : "hidden").")
+                : "Titles are \(CalendarPreferences.showEventTitles ? "shown" : "hidden").")
         }
     }
 }

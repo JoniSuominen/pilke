@@ -27,12 +27,26 @@ enum DataSource: String, Codable, CaseIterable, Identifiable {
 }
 
 /// One line of the agenda tile. The title is kept only when the user allows
-/// event titles; widget privacy projection removes it for discreet widgets.
+/// titles; widget privacy projection removes it for discreet widgets.
 struct AgendaItem: Codable, Hashable {
     let startsAt: Date
     let endsAt: Date
     let isAllDay: Bool
     let title: String?
+    /// True for a reminder, whose start is when it is due. Optional so
+    /// snapshots saved before reminders existed still decode.
+    let isReminder: Bool?
+
+    init(startsAt: Date, endsAt: Date, isAllDay: Bool, title: String?, isReminder: Bool? = nil) {
+        self.startsAt = startsAt
+        self.endsAt = endsAt
+        self.isAllDay = isAllDay
+        self.title = title
+        self.isReminder = isReminder
+    }
+
+    /// The title, or what kind of thing it is while titles are hidden.
+    var displayTitle: String { title ?? (isReminder == true ? "Reminder" : "Busy") }
 }
 
 /// One hour of a value that moves through the day, for the small bar chart.
@@ -190,7 +204,7 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
               observedAt: Date.now.addingTimeInterval(24 * 60), items: [
                 AgendaItem(startsAt: Date.now.addingTimeInterval(24 * 60), endsAt: Date.now.addingTimeInterval(54 * 60), isAllDay: false, title: "Design sync"),
                 AgendaItem(startsAt: Date.now.addingTimeInterval(150 * 60), endsAt: Date.now.addingTimeInterval(210 * 60), isAllDay: false, title: "Lunch"),
-                AgendaItem(startsAt: Date.now.addingTimeInterval(300 * 60), endsAt: Date.now.addingTimeInterval(330 * 60), isAllDay: false, title: "Dentist")
+                AgendaItem(startsAt: Date.now.addingTimeInterval(300 * 60), endsAt: Date.now.addingTimeInterval(330 * 60), isAllDay: false, title: "Water the plants", isReminder: true)
               ])
     ]
 }
