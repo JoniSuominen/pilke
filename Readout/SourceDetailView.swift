@@ -160,7 +160,7 @@ struct SourceDetailView: View {
                 Link("Open Settings", destination: URL(string: UIApplication.openNotificationSettingsURLString)!)
             }
         } footer: {
-            Text("One alert a day at most, 30 minutes before UV reaches this level. It uses the last forecast, so open Readout after you travel.")
+            Text("One alert a day at most, 30 minutes before UV reaches the level you pick. It uses the last forecast, so open Readout after you travel.")
         }
         .disabled(connectorManager.isDeletingLocalData)
         .task(id: scenePhase) { await checkNotifications() }
