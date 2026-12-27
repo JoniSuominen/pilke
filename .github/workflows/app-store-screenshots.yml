@@ -88,6 +88,7 @@ jobs:
           capture new-layout-light 2 light new-layout
           capture source-weather-light 1 light Weather
           capture source-health-light 1 light "Apple Health"
+          capture source-calendar-light 1 light "Google Calendar"
           xcrun simctl ui "$UDID" content_size accessibility-extra-large
           capture today-large-text 0 light
           capture sources-large-text 1 light
@@ -120,4 +121,65 @@ jobs:
         with:
           name: app-store-screenshots
           path: screenshots
+          if-no-files-found: warn
+
+  watch:
+    name: Capture the watch app
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate Xcode project
+        run: |
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          xcodegen generate
+
+      - name: Boot a watch simulator
+        run: |
+          UDID=$(xcrun simctl list devices available --json | python3 -c '
+          import json, re, sys
+          devices = json.load(sys.stdin)["devices"]
+          found = [([int(n) for n in re.findall(r"\d+", rt.split("watchOS")[-1])], d["name"], d["udid"])
+                   for rt, ds in devices.items() if "watchOS" in rt for d in ds if "Series" in d["name"]]
+          found.sort()
+          print(found[-1][2] if found else "")')
+          test -n "$UDID"
+          xcrun simctl list devices | grep "$UDID"
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+
+      - name: Build, install, and capture
+        run: |
+          xcodebuild build \
+            -project Readout.xcodeproj \
+            -scheme ReadoutWatch \
+            -configuration Debug \
+            -destination "id=$UDID" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          xcrun simctl install "$UDID" build/Build/Products/Debug-watchsimulator/ReadoutWatch.app
+          mkdir -p watch
+          capture() {  # name, then launch arguments
+            name=$1; shift
+            xcrun simctl terminate "$UDID" com.jonisuominen.readout.watchkitapp >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" com.jonisuominen.readout.watchkitapp "$@" -AppleLanguages "(en-GB)" -AppleLocale en_GB
+            sleep 12
+            xcrun simctl io "$UDID" screenshot "watch/$name.png"
+          }
+          capture uv -ReadoutScreenshotDemo YES
+          capture below-weather -ReadoutScreenshotDemo YES -ReadoutHideWeather YES
+          # Without sample data: what a new user sees before the phone sends anything.
+          xcrun simctl uninstall "$UDID" com.jonisuominen.readout.watchkitapp
+          xcrun simctl install "$UDID" build/Build/Products/Debug-watchsimulator/ReadoutWatch.app
+          capture first-run
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: watch-screenshots
+          path: watch
           if-no-files-found: warn

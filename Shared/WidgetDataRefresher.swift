@@ -1,11 +1,14 @@
 import Foundation
-import HealthKit
-import EventKit
 import WidgetKit
+#if os(iOS)
+import EventKit
+import HealthKit
+#endif
 
 /// Refreshes sources that can be read without opening the app: weather,
 /// Apple Health, calendars, and Oura. An Oura account is read with the access
-/// token the app saved; only the app signs in or renews that token.
+/// token the app saved; only the app signs in or renews that token. The watch
+/// fetches weather only; everything else reaches it from the phone.
 @MainActor
 enum WidgetDataRefresher {
     /// Timeline reloads skip sources fetched more recently than this.
@@ -90,6 +93,9 @@ enum WidgetDataRefresher {
     }
 
     private static func connector(for source: DataSource) -> (any DashboardConnector)? {
+        #if os(watchOS)
+        return source == .weather ? WeatherConnector() : nil
+        #else
         switch source {
         case .weather:
             return WeatherConnector()
@@ -102,9 +108,14 @@ enum WidgetDataRefresher {
             // it when permission is revoked.
             return EKEventStore.authorizationStatus(for: .event) == .fullAccess ? CalendarConnector() : nil
         }
+        #endif
     }
 
     private static func isTemporarilyUnreadable(_ error: Error) -> Bool {
-        (error as? HKError)?.code == .errorDatabaseInaccessible
+        #if os(watchOS)
+        return false
+        #else
+        return (error as? HKError)?.code == .errorDatabaseInaccessible
+        #endif
     }
 }

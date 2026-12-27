@@ -5,7 +5,7 @@ usage() {
   cat <<'USAGE'
 Usage: Scripts/archive-iphone.sh [--output DIRECTORY] [--broker-url HTTPS_URL]
 
-Build and package an unsigned arm64 iPhone archive with the widget extension.
+Build and package an unsigned arm64 iPhone archive with the widget extension and watch app.
 Requires macOS, Xcode, XcodeGen, and Python 3. It does not create an installable IPA.
 Default output: build/iphone-artifacts
 The optional broker URL may also be set with OURA_BROKER_URL; it is public config.
@@ -62,7 +62,9 @@ xcodebuild "${BUILD_ARGS[@]}"
 
 APP_PATH="$ARCHIVE_PATH/Products/Applications/Readout.app"
 WIDGET_PATH="$APP_PATH/PlugIns/ReadoutWidget.appex"
+WATCH_PATH="$APP_PATH/Watch/ReadoutWatch.app"
 [[ -d "$APP_PATH" && -d "$WIDGET_PATH" ]] || { printf 'Archive is missing the app or widget extension.\n' >&2; exit 1; }
+[[ -d "$WATCH_PATH/PlugIns/ReadoutWatchWidget.appex" ]] || { printf 'Archive is missing the watch app or its widget.\n' >&2; exit 1; }
 xcrun lipo "$APP_PATH/Readout" -verify_arch arm64
 xcrun lipo "$WIDGET_PATH/ReadoutWidget" -verify_arch arm64
 ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE_PATH" "$OUTPUT_DIR/Readout.xcarchive.zip"
@@ -78,6 +80,8 @@ with (products / 'Info.plist').open('rb') as file:
     app = plistlib.load(file)
 with (products / 'PlugIns/ReadoutWidget.appex/Info.plist').open('rb') as file:
     widget = plistlib.load(file)
+with (products / 'Watch/ReadoutWatch.app/Info.plist').open('rb') as file:
+    watch = plistlib.load(file)
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
 metadata = {
@@ -92,6 +96,7 @@ metadata = {
     'installable': False,
     'app_bundle_id': app['CFBundleIdentifier'],
     'widget_bundle_id': widget['CFBundleIdentifier'],
+    'watch_bundle_id': watch['CFBundleIdentifier'],
     'version': app['CFBundleShortVersionString'],
     'build': app['CFBundleVersion'],
     'oura_broker_configured': app.get('OuraBrokerURL', '').strip().startswith('https://'),

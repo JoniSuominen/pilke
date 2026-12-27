@@ -1,6 +1,6 @@
 # Readout
 
-Readout is an iOS 17 SwiftUI app that packs data from several sources into one compact Home Screen widget, so more apps fit on your first page. It combines weather, UV index and air quality, Apple Health steps, activity and heart data (heart rate, resting or walking heart rate, or HRV, chosen per tile), Oura readiness and sleep, and your next calendar events.
+Readout is an iOS 17 and watchOS 10 SwiftUI app that packs data from several sources into one compact Home Screen widget, so more apps fit on your first page. It combines weather, UV index and air quality, Apple Health steps, activity and heart data (heart rate, resting or walking heart rate, or HRV, chosen per tile), Oura readiness and sleep, and your next calendar events.
 
 ## Features
 
@@ -9,6 +9,9 @@ Readout is an iOS 17 SwiftUI app that packs data from several sources into one c
 - **Background photo:** put your own photo behind a layout. Drag and pinch to scale and crop it to the widget, and set its opacity so the layout's style shows through and the tiles stay readable. The photo stays on the device.
 - **Next event:** start time and title on one line ("14:30 Design sync · in 25m"), with a countdown within the hour and "Now" while it runs.
 - **Agenda:** a taller tile that lists one event per row, starting with today's all-day events.
+- **Reminders:** add reminder lists under Calendar in Sources, and due reminders join the agenda, late ones first. Read only.
+- **UV alert:** one notification a day at most, 30 minutes before UV reaches 3, 6, or 8. Off by default, under Weather in Sources. It is planned on the phone from the last forecast, so open Readout after you travel.
+- **Apple Watch:** an app with UV and its day on top and the rest of Today below, plus widgets for the watch face and Smart Stack. The watch fetches weather itself; other values come from the iPhone and keep their real age.
 - **Tap to open:** in medium and larger widgets, a calendar tile opens Calendar on the event's day, a health tile opens Apple Health, and the rest open Readout. Small widgets open Readout.
 - **Refresh tile:** a one-cell button that refreshes weather, Apple Health, Calendar, and Oura from the widget and shows the age of the oldest shown value in whole minutes. Its icon turns orange when data is stale or a refresh failed.
 - **Oura account:** OAuth sign-in with PKCE, direct Oura API reads, token refresh, and disconnect. Account tokens stay in Keychain; the Oura application secret belongs in the separately deployed token broker. The widget refreshes Oura with the saved access token and never renews it, so open the app when Oura stops updating.
@@ -51,6 +54,8 @@ The configured identifiers are:
 | --- | --- |
 | App | `com.jonisuominen.readout` |
 | Widget | `com.jonisuominen.readout.widget` |
+| Watch app | `com.jonisuominen.readout.watchkitapp` |
+| Watch widget | `com.jonisuominen.readout.watchkitapp.widget` |
 | Shared App Group | `group.com.jonisuominen.readout` |
 
 Register these identifiers and the App Group with the signing Apple Developer team. Contributors must use identifiers they control and update both entitlements and the shared store consistently.
@@ -71,6 +76,8 @@ The broker publishes public OAuth configuration at `GET /config` and exchanges c
 ```text
 Readout/            SwiftUI app and source connectors
 ReadoutWidget/      WidgetKit extension
+ReadoutWatch/       Apple Watch app
+ReadoutWatchWidget/ Watch face and Smart Stack widgets
 Shared/               Dashboard models, configuration, and local persistence
 Backend/              Oura OAuth token broker and deployment instructions
 project.yml           XcodeGen project definition

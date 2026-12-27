@@ -108,7 +108,11 @@ enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
     var previewBackground: some View {
         switch self {
         case .system:
+            #if os(watchOS)
+            Color.black
+            #else
             Color(.systemBackground)
+            #endif
         default:
             background
         }

@@ -1,7 +1,7 @@
 # Readout unsigned iPhone build
 
 This package contains an **unsigned arm64 iOS device archive** with Readout and
-its widget extension. It is not an installable IPA and cannot be installed by
+its widget extension, and the Apple Watch app inside it. It is not an installable IPA and cannot be installed by
 AirDrop, Files, or dragging it into an iPhone. Apple signing and provisioning are
 required before the app can run on a device.
 

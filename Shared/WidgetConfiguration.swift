@@ -54,6 +54,7 @@ extension WidgetPrivacyMode: AppEnum {
     }
 }
 
+#if os(iOS)
 /// A tile layout designed in the app, offered in Edit Widget.
 struct WidgetDesignEntity: AppEntity {
     static var typeDisplayRepresentation: TypeDisplayRepresentation { "Layout" }
@@ -83,12 +84,20 @@ struct WidgetDesignQuery: EntityQuery {
         WidgetDesignStore.designs.map(WidgetDesignEntity.init)
     }
 }
+#endif
 
 protocol DashboardWidgetIntent: WidgetConfigurationIntent {
     var instanceConfiguration: WidgetInstanceConfiguration { get }
     static var defaultConfiguration: WidgetInstanceConfiguration { get }
+    /// Ready-made choices, which is how a watch face offers widget settings.
+    static var recommended: [(intent: Self, name: String)] { get }
 }
 
+extension DashboardWidgetIntent {
+    static var recommended: [(intent: Self, name: String)] { [] }
+}
+
+#if os(iOS)
 struct HomeWidgetIntent: DashboardWidgetIntent {
     static var title: LocalizedStringResource { "Home Screen widget" }
     static var description: IntentDescription {
@@ -107,6 +116,7 @@ struct HomeWidgetIntent: DashboardWidgetIntent {
         WidgetInstanceConfiguration(designID: design?.id, privacyMode: privacyMode)
     }
 }
+#endif
 
 struct LockWidgetIntent: DashboardWidgetIntent {
     static var title: LocalizedStringResource { "Lock Screen widget" }
@@ -132,8 +142,26 @@ struct LockWidgetIntent: DashboardWidgetIntent {
             privacyMode: privacyMode
         )
     }
+
+    /// Weather needs no opt-in. Choosing a private metric is one, so its name
+    /// says that the value will show on the watch face.
+    static var recommended: [(intent: LockWidgetIntent, name: String)] {
+        let weather: [WidgetMetricChoice] = [.uv, .uvHours, .temperature, .rain, .wind, .airQuality, .sun]
+        let hidden: [WidgetMetricChoice] = [.nextEvent]
+        let shown: [WidgetMetricChoice] = [.nextEvent, .steps, .exercise, .activeEnergy, .heart, .hrv, .readiness, .sleep, .ouraSleepScore]
+        return (weather + hidden).map { (LockWidgetIntent(metric: $0, privacy: .discreet), $0.displayName) }
+            + shown.map { (LockWidgetIntent(metric: $0, privacy: .showValues), "\($0.displayName), shows value") }
+    }
+
+    init() {}
+
+    init(metric: WidgetMetricChoice, privacy: WidgetPrivacyMode) {
+        primaryMetric = metric
+        privacyMode = privacy
+    }
 }
 
+#if os(iOS)
 /// The widget's sync button. WidgetKit reloads the widget after it finishes.
 struct RefreshDataIntent: AppIntent {
     static var title: LocalizedStringResource { "Refresh data" }
@@ -146,3 +174,4 @@ struct RefreshDataIntent: AppIntent {
         return .result()
     }
 }
+#endif

@@ -26,12 +26,14 @@ final class TodayLayoutModel: ObservableObject {
         guard next != layout else { return }
         layout = next
         TodayLayoutStore.layout = next
+        WatchLink.shared.send()
         WidgetCenter.shared.reloadAllTimelines()
     }
 
     func reset() {
         TodayLayoutStore.reset()
         layout = TodayLayoutStore.layout
+        WatchLink.shared.send()
         WidgetCenter.shared.reloadAllTimelines()
     }
 

@@ -157,6 +157,16 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         self.hourly = hourly
     }
 
+    /// Agenda lines without the event already shown as next.
+    func agendaItems(besides next: DashboardMetric?) -> [AgendaItem] {
+        var items = self.items ?? []
+        if let start = next?.observedAt,
+           let index = items.firstIndex(where: { !$0.isAllDay && $0.isReminder != true && $0.startsAt == start && $0.endsAt == next?.endsAt }) {
+            items.remove(at: index)
+        }
+        return items
+    }
+
     /// A normalized, finite goal or score. Metrics without a meaningful target
     /// (sleep duration, heart rate, events) use a text presentation instead.
     var gaugeProgress: Double? {

@@ -24,8 +24,8 @@ Must match `Shared/PrivacyInfo.xcprivacy`.
 - **Data used to track you:** none.
 - **Data collected:** Location → **Coarse Location**. Purpose: App Functionality. Not linked to the user. Not used for tracking.
   Weather requests send a coordinate rounded to about 1 km to Open-Meteo, a third party.
-- **Not collected:** Health and Fitness, Calendar, photos, identifiers, contact info, usage data, diagnostics.
-  Apple Health, Calendar and the background photo are read and stored on the device only.
+- **Not collected:** Health and Fitness, Calendar, Reminders, photos, identifiers, contact info, usage data, diagnostics.
+  Apple Health, Calendar, Reminders and the background photo are read and stored on the device only; shown values also go to the user's own paired watch.
   Oura data goes straight from Oura to the device. The token broker handles sign-in tokens only and keeps nothing.
 
 If city search text counts as collected in a later review, add **User Content → Other User Content** (App Functionality, not linked).
@@ -36,7 +36,8 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 
 ### Screenshots
 
-- iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), so only 6.9-inch iPhone screenshots are needed. App Store Connect scales them for smaller iPhones.
+- The app is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), so 6.9-inch iPhone screenshots are enough. App Store Connect scales them for smaller iPhones.
+- The Apple Watch app needs its own watch screenshots. The workflow's `watch-screenshots` artifact holds plain captures.
 - Run the **App Store screenshots** workflow from the Actions tab. Its `app-store-screenshots` artifact holds captioned 1320 x 2868 images in `app-store/` and the plain simulator captures in `raw/`.
 - The workflow launches a Debug build with `-ReadoutScreenshotDemo YES`, which fills the app with sample data (`Readout/ScreenshotDemo.swift`). Release builds do not contain it.
 - Captions are in `Scripts/compose-app-store-images.py`. Keep them to what the app does. No device frames or prices.
@@ -49,7 +50,8 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 > 1. Open the **Sources** tab and tap **Connect** on Weather. Allow location, or pick a city instead.
 > 2. Connect **Apple Health** and **Calendar**, and choose which calendars to read. Health data is read-only and stays on the device.
 > 3. The **Today** tab shows the values. The **Widgets** tab designs widget layouts; add the Readout widget from the Home Screen.
-> 4. **Oura** is optional and needs an Oura ring. It can read Oura sleep data shared to Apple Health, or sign in to an Oura account. Everything else works without it. A screen recording of the Oura sign-in is attached.
+> 4. Optional: under Weather, **UV alert** plans a local notification. Under Calendar, **Add reminders** lists due reminders, read-only. The Apple Watch app shows the same values; open the iPhone app once to send them.
+> 5. **Oura** is optional and needs an Oura ring. It can read Oura sleep data shared to Apple Health, or sign in to an Oura account. Everything else works without it. A screen recording of the Oura sign-in is attached.
 >
 > Data deletion: **Delete local data** at the bottom of Sources clears everything the app stores. Disconnect on a source's page removes its data and revokes Oura access.
 

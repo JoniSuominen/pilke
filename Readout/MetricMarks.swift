@@ -33,16 +33,6 @@ extension DashboardMetric {
 
     /// Weather symbols change with the forecast; the rest only decorate a name.
     var symbolCarriesData: Bool { ["temperature", "tomorrow", "sun"].contains(id) }
-
-    /// Agenda lines without the event already shown as next.
-    func agendaItems(besides next: DashboardMetric?) -> [AgendaItem] {
-        var items = self.items ?? []
-        if let start = next?.observedAt,
-           let index = items.firstIndex(where: { !$0.isAllDay && $0.isReminder != true && $0.startsAt == start && $0.endsAt == next?.endsAt }) {
-            items.remove(at: index)
-        }
-        return items
-    }
 }
 
 /// Hidden from VoiceOver: the value and detail beside it say the same.

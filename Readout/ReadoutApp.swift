@@ -9,6 +9,11 @@ struct ReadoutApp: App {
         if ScreenshotDemo.isActive { ScreenshotDemo.seed() }
         #endif
         ReadoutBackgroundRefresh.register()
+        #if DEBUG
+        if !ScreenshotDemo.isActive { WatchLink.shared.activate() }
+        #else
+        WatchLink.shared.activate()
+        #endif
         // Before the first scene: Apple Health may have relaunched the app in
         // the background to deliver new data.
         HealthBackgroundDelivery.update(

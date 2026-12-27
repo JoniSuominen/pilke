@@ -1,7 +1,11 @@
+import SwiftUI
 import WidgetKit
 
 extension WidgetCanvas {
     init?(family: WidgetFamily) {
+        #if os(watchOS)
+        return nil
+        #else
         switch family {
         case .systemSmall: self = .small
         case .systemMedium: self = .medium
@@ -9,6 +13,7 @@ extension WidgetCanvas {
         case .systemExtraLarge: self = .extraLarge
         default: return nil
         }
+        #endif
     }
 }
 
@@ -99,6 +104,10 @@ struct DashboardEntry: TimelineEntry {
 
 struct Provider<Configuration: DashboardWidgetIntent>: AppIntentTimelineProvider {
     typealias Intent = Configuration
+
+    func recommendations() -> [AppIntentRecommendation<Configuration>] {
+        Configuration.recommended.map { AppIntentRecommendation(intent: $0.intent, description: Text($0.name)) }
+    }
 
     func placeholder(in context: Context) -> DashboardEntry {
         .preview(configuration: Configuration.defaultConfiguration, family: context.family)

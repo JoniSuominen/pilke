@@ -79,6 +79,7 @@ enum HealthBackgroundDelivery {
         guard UIApplication.shared.applicationState != .active,
               observed?.contains(observation.source) == true else { return }
         let changed = await WidgetDataRefresher.refresh([observation.source], olderThan: minimumAge)
+        if changed { WatchLink.shared.send() }
         if changed && observation.reloadsWidgets {
             WidgetCenter.shared.reloadAllTimelines()
         }

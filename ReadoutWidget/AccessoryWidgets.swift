@@ -1,8 +1,18 @@
 import WidgetKit
 import SwiftUI
 
+/// Lock Screen widgets on the phone, and watch face and Smart Stack widgets
+/// on the watch.
 struct ReadoutAccessoryWidget: Widget {
     let kind = "ReadoutAccessoryWidget"
+
+    #if os(watchOS)
+    private let summary = "One metric, or two on the rectangular widget."
+    private let families: [WidgetFamily] = [.accessoryCircular, .accessoryRectangular, .accessoryInline, .accessoryCorner]
+    #else
+    private let summary = "One metric, or two on the rectangular widget. Discreet by default. Edit the widget to choose metrics and to show private values."
+    private let families: [WidgetFamily] = [.accessoryCircular, .accessoryRectangular, .accessoryInline]
+    #endif
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: LockWidgetIntent.self, provider: Provider<LockWidgetIntent>()) { entry in
@@ -11,8 +21,8 @@ struct ReadoutAccessoryWidget: Widget {
                 .containerBackground(for: .widget) { Color.clear }
         }
         .configurationDisplayName("Glance")
-        .description("One metric, or two on the rectangular widget. Discreet by default. Edit the widget to choose metrics and to show private values.")
-        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+        .description(summary)
+        .supportedFamilies(families)
     }
 }
 
@@ -32,6 +42,10 @@ struct AccessoryView: View {
                 circular(primary)
             case .accessoryRectangular:
                 rectangular(primary)
+            #if os(watchOS)
+            case .accessoryCorner:
+                corner(primary)
+            #endif
             default:
                 Label(inlineText(primary), systemImage: isStale ? "exclamationmark.arrow.circlepath" : primary.symbol)
                     .privacySensitive(isSensitive(primary))
@@ -77,6 +91,25 @@ struct AccessoryView: View {
             .accessibilityLabel(spoken(metric))
         }
     }
+
+    #if os(watchOS)
+    /// The value in the corner, with its name or its gauge along the bezel.
+    private func corner(_ metric: DashboardMetric) -> some View {
+        Text(shortValue(metric))
+            .font(.system(size: 20, weight: .semibold, design: .rounded))
+            .minimumScaleFactor(0.5)
+            .privacySensitive(isSensitive(metric))
+            .accessibilityLabel(spoken(metric))
+            .widgetLabel {
+                if let progress = metric.gaugeProgress, !isStale {
+                    Gauge(value: progress) { Text(shortLabel(metric) ?? metric.title) }
+                        .privacySensitive(isSensitive(metric))
+                } else {
+                    Text("\(isStale ? "Stale · " : "")\(metric.title)")
+                }
+            }
+    }
+    #endif
 
     private func rectangular(_ metric: DashboardMetric) -> some View {
         VStack(alignment: .leading, spacing: 1) {

@@ -32,8 +32,8 @@ final class ConnectorManager: ObservableObject {
     private let connectors: [DataSource: any DashboardConnector]
     private let directOuraConnector: any DashboardConnector
     private var operationIDs: [DataSource: UUID] = [:]
-    /// Only the app's own manager drives Health background delivery and UV
-    /// alerts, never one built with test connectors.
+    /// Only the app's own manager drives Health background delivery, UV
+    /// alerts, and the watch, never one built with test connectors.
     private let isAppManager: Bool
     private var isResetting = false
     private var isSwitchingOura = false
@@ -360,5 +360,6 @@ final class ConnectorManager: ObservableObject {
         if ScreenshotDemo.isActive { return }
         #endif
         UVAlerts.update()
+        WatchLink.shared.send()
     }
 }

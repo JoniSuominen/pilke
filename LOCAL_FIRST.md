@@ -14,6 +14,12 @@ Oura API ───────────┘ (widget: read only, with the app's
 
 Open-Meteo supplies current temperature, feels-like temperature, UV index, wind, humidity, sunrise and sunset, air quality, today's rain, and tomorrow's average temperature for a coordinate rounded to about 1 km. HealthKit supplies steps, active energy, exercise minutes, distance, the latest workout, heart readings, and Oura-origin sleep samples when Apple Health mode is selected. EventKit supplies the next events from calendars configured on the iPhone, whatever account they come from: iCloud, Google, Outlook, Exchange, or CalDAV. Permissions are requested only by the host app. The widget extension can also refresh weather, HealthKit, and EventKit sources, using the same shared calendar selection and title settings. For an Oura account it reads metrics with the access token the app saved. It never signs in, spends the single-use refresh token, or deletes credentials, so two processes cannot race on a token rotation; once the access token expires, Oura refreshes again after the app runs.
 
+EventKit also supplies due reminders, from lists the user picks and with their own permission. They are read only and join the agenda metric.
+
+The iPhone app sends the watch app a snapshot of the shown values with WatchConnectivity whenever its cache changes, and again when the watch app opens and asks. The phone's widgets cannot send it, so values they fetch reach the watch with the app's next run. The watch keeps the snapshot in its own App Group container, ignores one older than it already has, and fetches weather itself with the place the phone sent.
+
+The UV alert is a set of local notifications planned from the cached forecast for up to three days, planned again on every change. A day whose alert has gone off gets no second one.
+
 In Oura account mode, the app signs in through Oura using OAuth authorization code flow with PKCE and state validation. A separately deployed broker keeps the confidential Oura client secret outside the app binary. It exchanges and refreshes account tokens without a user database or intentional token persistence. The app stores tokens in Keychain, in the access group it shares with its widget, and reads Oura metrics directly from Oura's API. A build signed without that shared group keeps the tokens in the app's own Keychain, and Oura then refreshes only in the app. See [Backend/README.md](Backend/README.md) for deployment requirements.
 
 ## On-device storage
