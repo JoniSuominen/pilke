@@ -186,6 +186,9 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
 
     /// Illustrative data for WidgetKit placeholders and previews only. Details
     /// read exactly like live ones, so previews promise nothing the app lacks.
+    /// One moment for all samples, so the next event matches its agenda line.
+    private static let sampleNow = Date.now
+
     static let defaults: [DashboardMetric] = [
         .init(id: "temperature", source: .weather, title: "Now", value: "14°", detail: "Partly cloudy · 17° / 9°", symbol: "cloud.sun.fill", tint: "orange", numericValue: 14, rangeLow: 9, rangeHigh: 17),
         .init(id: "uv", source: .weather, title: "UV index", value: "5", detail: "Moderate · peak 6 at 13:00", symbol: "sun.max.fill", tint: "yellow", numericValue: 5, targetValue: 11, hourly: sampleUVHours),
@@ -209,12 +212,12 @@ struct DashboardMetric: Codable, Identifiable, Hashable {
         .init(id: "distance", source: .appleHealth, title: "Distance", value: "5.2 km", detail: "Walking and running today", symbol: "figure.walk.motion", tint: "mint", numericValue: 5200),
         .init(id: "workout", source: .appleHealth, title: "Last workout", value: "45m", detail: "Running · 07:30", symbol: "dumbbell.fill", tint: "green", numericValue: 2700),
         .init(id: "nextEvent", source: .calendar, title: "Up next", value: "Busy", detail: "", symbol: "calendar", tint: "blue",
-              observedAt: Date.now.addingTimeInterval(24 * 60), privateValue: "Design sync", endsAt: Date.now.addingTimeInterval(54 * 60)),
+              observedAt: sampleNow.addingTimeInterval(24 * 60), privateValue: "Design sync", endsAt: sampleNow.addingTimeInterval(54 * 60)),
         .init(id: "agenda", source: .calendar, title: "Agenda", value: "Busy", detail: "", symbol: "list.bullet", tint: "blue",
-              observedAt: Date.now.addingTimeInterval(24 * 60), items: [
-                AgendaItem(startsAt: Date.now.addingTimeInterval(24 * 60), endsAt: Date.now.addingTimeInterval(54 * 60), isAllDay: false, title: "Design sync"),
-                AgendaItem(startsAt: Date.now.addingTimeInterval(150 * 60), endsAt: Date.now.addingTimeInterval(210 * 60), isAllDay: false, title: "Lunch"),
-                AgendaItem(startsAt: Date.now.addingTimeInterval(300 * 60), endsAt: Date.now.addingTimeInterval(330 * 60), isAllDay: false, title: "Water the plants", isReminder: true)
+              observedAt: sampleNow.addingTimeInterval(24 * 60), items: [
+                AgendaItem(startsAt: sampleNow.addingTimeInterval(24 * 60), endsAt: sampleNow.addingTimeInterval(54 * 60), isAllDay: false, title: "Design sync"),
+                AgendaItem(startsAt: sampleNow.addingTimeInterval(150 * 60), endsAt: sampleNow.addingTimeInterval(210 * 60), isAllDay: false, title: "Lunch"),
+                AgendaItem(startsAt: sampleNow.addingTimeInterval(300 * 60), endsAt: sampleNow.addingTimeInterval(330 * 60), isAllDay: false, title: "Water the plants", isReminder: true)
               ])
     ]
 }
