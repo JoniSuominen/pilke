@@ -57,7 +57,7 @@ struct CalendarSettingsView: View {
                 }
                 if calendarStore.errorMessage == nil {
                     Section("Missing a calendar?") {
-                        Text("Readout shows every calendar account on this iPhone: Google, Outlook, Exchange, iCloud, and others. To add one, open the Settings app, find Calendar (under Apps), then choose Calendar Accounts → Add Account. No separate sign-in is needed here; this list updates when you come back.")
+                        Text("Pilke shows every calendar account on this iPhone: Google, Outlook, Exchange, iCloud, and others. To add one, open the Settings app, find Calendar (under Apps), then choose Calendar Accounts → Add Account. No separate sign-in is needed here; this list updates when you come back.")
                             .font(.footnote).foregroundStyle(.secondary)
                         Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
                     }
@@ -120,7 +120,7 @@ struct CalendarSettingsView: View {
             } header: {
                 Text("Reminders")
             } footer: {
-                Text("Reminders with a due date show in the agenda, late ones first. Readout never changes them.")
+                Text("Reminders with a due date show in the agenda, late ones first. Pilke never changes them.")
             }
         }
     }

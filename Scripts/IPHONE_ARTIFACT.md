@@ -1,6 +1,6 @@
-# Readout unsigned iPhone build
+# Pilke unsigned iPhone build
 
-This package contains an **unsigned arm64 iOS device archive** with Readout and
+This package contains an **unsigned arm64 iOS device archive** with Pilke and
 its widget extension, and the Apple Watch app inside it. It is not an installable IPA and cannot be installed by
 AirDrop, Files, or dragging it into an iPhone. Apple signing and provisioning are
 required before the app can run on a device.
@@ -32,7 +32,7 @@ commit on your Mac:
    access; without it, use Apple Health mode.
 
 The local script regenerates the project, builds with automatic signing, installs
-both the app and embedded widget, and launches Readout. Alternatively, open the
+both the app and embedded widget, and launches Pilke. Alternatively, open the
 project in Xcode, set your Team on both targets, and Run on your iPhone. Consult
 `DEPLOYMENT.md` in the repository for capabilities, Oura configuration, and testing.
 

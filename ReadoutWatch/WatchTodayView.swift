@@ -59,8 +59,8 @@ struct WatchTodayView: View {
                     ProgressView()
                 } else {
                     Text(store.hasHeardFromPhone && store.connectedSources.isEmpty
-                        ? "Connect a source in Readout on your iPhone."
-                        : "Open Readout on your iPhone to send your values here.")
+                        ? "Connect a source in Pilke on your iPhone."
+                        : "Open Pilke on your iPhone to send your values here.")
                         .multilineTextAlignment(.center)
                     Button("Try again") { Task { await store.refresh(userInitiated: true) } }
                 }

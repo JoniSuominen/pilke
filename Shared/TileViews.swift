@@ -94,7 +94,7 @@ struct TileView: View {
             if metric != nil || context.showsUnavailable || context.connectedSources.contains(descriptor.source) {
                 let content = MetricTileView(tile: tile, descriptor: descriptor, metric: metric, context: context, size: size)
                 // Medium and large widgets open the tile's own app; small
-                // widgets have one tap target and open Readout.
+                // widgets have one tap target and open Pilke.
                 if context.isInteractive, let url = TileLink.url(for: tile.metricID) {
                     Link(destination: url) { content }
                         .buttonStyle(.plain)

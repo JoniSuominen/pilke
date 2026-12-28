@@ -55,7 +55,7 @@ jobs:
           cat >> "$GITHUB_STEP_SUMMARY" <<'SUMMARY'
           ### Unsigned iPhone build prepared
 
-          The artifact contains an arm64 `.xcarchive` with Readout and its widget,
+          The artifact contains an arm64 `.xcarchive` with Pilke and its widget,
           plus a checksum and build metadata. **It cannot be installed until signed.**
 
           For your own iPhone, use `Scripts/install-on-iphone.sh` on a Mac with your

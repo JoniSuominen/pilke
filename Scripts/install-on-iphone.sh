@@ -6,7 +6,7 @@ usage() {
 Usage: Scripts/install-on-iphone.sh --team TEAM_ID --device DEVICE_UDID [--broker-url HTTPS_URL]
        Scripts/install-on-iphone.sh --list
 
-Build, sign, install, and launch Readout and its widget on a connected iPhone.
+Build, sign, install, and launch Pilke and its widget on a connected iPhone.
 Requires macOS, Xcode 15+, XcodeGen, an Apple account added in Xcode, and a trusted
 phone with Developer Mode enabled. The signing team must support this app's IDs,
 App Group, and HealthKit capability. No signing credentials are sent to GitHub.
@@ -82,4 +82,4 @@ PY
 )"
 xcrun devicectl device install app --device "$DEVICE_ID" "$APP_PATH"
 xcrun devicectl device process launch --device "$DEVICE_ID" "$APP_BUNDLE_ID"
-printf 'Readout installed and launched. Add its widgets from your Home or Lock Screen.\n'
+printf 'Pilke installed and launched. Add its widgets from your Home or Lock Screen.\n'

@@ -1,6 +1,6 @@
-# Readout
+# Pilke
 
-Readout is an iOS 17 and watchOS 10 SwiftUI app that packs data from several sources into one compact Home Screen widget, so more apps fit on your first page. It combines weather, UV index and air quality, Apple Health steps, activity and heart data (heart rate, resting or walking heart rate, or HRV, chosen per tile), Oura readiness and sleep, and your next calendar events.
+Pilke is an iOS 17 and watchOS 10 SwiftUI app that packs data from several sources into one compact Home Screen widget, so more apps fit on your first page. It combines weather, UV index and air quality, Apple Health steps, activity and heart data (heart rate, resting or walking heart rate, or HRV, chosen per tile), Oura readiness and sleep, and your next calendar events.
 
 ## Features
 
@@ -10,9 +10,9 @@ Readout is an iOS 17 and watchOS 10 SwiftUI app that packs data from several sou
 - **Next event:** start time and title on one line ("14:30 Design sync · in 25m"), with a countdown within the hour and "Now" while it runs.
 - **Agenda:** a taller tile that lists one event per row, starting with today's all-day events.
 - **Reminders:** add reminder lists under Calendar in Sources, and due reminders join the agenda, late ones first. Read only.
-- **UV alert:** one notification a day at most, 30 minutes before UV reaches 3, 6, or 8. Off by default, under Weather in Sources. It is planned on the phone from the last forecast, so open Readout after you travel.
+- **UV alert:** one notification a day at most, 30 minutes before UV reaches 3, 6, or 8. Off by default, under Weather in Sources. It is planned on the phone from the last forecast, so open Pilke after you travel.
 - **Apple Watch:** an app with UV and its day on top and the rest of Today below, plus widgets for the watch face and Smart Stack. The watch fetches weather itself; other values come from the iPhone and keep their real age.
-- **Tap to open:** in medium and larger widgets, a calendar tile opens Calendar on the event's day, a health tile opens Apple Health, and the rest open Readout. Small widgets open Readout.
+- **Tap to open:** in medium and larger widgets, a calendar tile opens Calendar on the event's day, a health tile opens Apple Health, and the rest open Pilke. Small widgets open Pilke.
 - **Refresh tile:** a one-cell button that refreshes weather, Apple Health, Calendar, and Oura from the widget and shows the age of the oldest shown value in whole minutes. Its icon turns orange when data is stale or a refresh failed.
 - **Oura account:** OAuth sign-in with PKCE, direct Oura API reads, token refresh, and disconnect. Account tokens stay in Keychain; the Oura application secret belongs in the separately deployed token broker. The widget refreshes Oura with the saved access token and never renews it, so open the app when Oura stops updating.
 - **Apple Health fallback:** select Apple Health for Oura sleep data shared by the Oura app. This mode needs no Oura sign-in or backend; proprietary Readiness scores require Oura account access.
@@ -44,9 +44,11 @@ Scripts/install-on-iphone.sh --list
 Scripts/install-on-iphone.sh --team YOUR_TEAM_ID --device YOUR_IPHONE_UDID
 ```
 
-The script signs with your Apple Developer team, installs the app and widget, and launches Readout. It requires a Mac and the matching App Group/HealthKit capabilities. Add `--broker-url https://your-deployed-broker` for direct Oura access.
+The script signs with your Apple Developer team, installs the app and widget, and launches Pilke. It requires a Mac and the matching App Group/HealthKit capabilities. Add `--broker-url https://your-deployed-broker` for direct Oura access.
 
 The **iPhone Build** workflow also produces a downloadable **unsigned arm64 `.xcarchive`** on pushes to `main` and by manual dispatch. It includes the widget, build metadata, and a checksum. This artifact requires Apple signing before installation; it is not an installable IPA or a TestFlight release. Download it from the workflow run's Artifacts section and read its `INSTALLING.md`.
+
+The app was called Readout before its first release. The Xcode targets, folders, identifiers, and this repository keep that name.
 
 The configured identifiers are:
 
@@ -85,4 +87,4 @@ project.yml           XcodeGen project definition
 Scripts/             iPhone archive packaging and local signed installation
 ```
 
-Read [LOCAL_FIRST.md](LOCAL_FIRST.md) for the storage design [PRIVACY.md](PRIVACY.md) for data handling, and [TERMS.md](TERMS.md) for the terms of use. Readout is available under the [MIT license](LICENSE). Release signing, a deployed Oura broker, App Store Connect setup, and physical-device acceptance testing remain the app owner's responsibility.
+Read [LOCAL_FIRST.md](LOCAL_FIRST.md) for the storage design [PRIVACY.md](PRIVACY.md) for data handling, and [TERMS.md](TERMS.md) for the terms of use. Pilke is available under the [MIT license](LICENSE). Release signing, a deployed Oura broker, App Store Connect setup, and physical-device acceptance testing remain the app owner's responsibility.

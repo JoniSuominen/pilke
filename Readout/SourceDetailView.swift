@@ -156,11 +156,11 @@ struct SourceDetailView: View {
                 .onChange(of: uvAlertLevel) { _, _ in UVAlerts.update() }
             }
             if notificationsBlocked {
-                WarningLabel("Notifications are off for Readout.")
+                WarningLabel("Notifications are off for Pilke.")
                 Link("Open Settings", destination: URL(string: UIApplication.openNotificationSettingsURLString)!)
             }
         } footer: {
-            Text("One alert a day at most, 30 minutes before UV reaches the level you pick. It uses the last forecast, so open Readout after you travel.")
+            Text("One alert a day at most, 30 minutes before UV reaches the level you pick. It uses the last forecast, so open Pilke after you travel.")
         }
         .disabled(connectorManager.isDeletingLocalData)
         .task(id: scenePhase) { await checkNotifications() }

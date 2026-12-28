@@ -1,6 +1,6 @@
 # App Store submission notes
 
-What to enter in App Store Connect for Readout, and what the pre-submission
+What to enter in App Store Connect for Pilke, and what the pre-submission
 audit found. Checked on 8 December 2026 against the
 [app-store-compliance](https://github.com/mjmirza/app-store-compliance) playbook (rule pack v2.5.7).
 Re-check the answers whenever the app's data handling changes.
@@ -12,7 +12,7 @@ Re-check the answers whenever the app's data handling changes.
 | Price | Free, no in-app purchases, no ads |
 | Privacy policy URL | https://github.com/JoniSuominen/readout/blob/main/PRIVACY.md |
 | Support URL | https://github.com/JoniSuominen/readout/issues |
-| Sign-in required | No. Readout has no accounts of its own |
+| Sign-in required | No. Pilke has no accounts of its own |
 | Export compliance | Uses only exempt encryption (HTTPS and the iOS Keychain). `ITSAppUsesNonExemptEncryption` is `NO` in `Readout/Info.plist`, so App Store Connect does not ask per build |
 | Content rights | Yes, it shows third-party content and has the rights: Open-Meteo data is CC BY 4.0 and credited in the app; Oura data comes from the user's own account |
 | EU trader status (DSA) | Must be declared before EU release. A free app with no monetization is usually a non-trader; decide for yourself |
@@ -44,12 +44,12 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 
 ## Notes for App Review (paste and adjust)
 
-> Readout is a free, open-source dashboard and Home Screen widget. It has no accounts, no sign-in of its own, no purchases and no ads.
+> Pilke is a free, open-source dashboard and Home Screen widget. It has no accounts, no sign-in of its own, no purchases and no ads.
 >
 > To test:
 > 1. Open the **Sources** tab and tap **Connect** on Weather. Allow location, or pick a city instead.
 > 2. Connect **Apple Health** and **Calendar**, and choose which calendars to read. Health data is read-only and stays on the device.
-> 3. The **Today** tab shows the values. The **Widgets** tab designs widget layouts; add the Readout widget from the Home Screen.
+> 3. The **Today** tab shows the values. The **Widgets** tab designs widget layouts; add the Pilke widget from the Home Screen.
 > 4. Optional: under Weather, **UV alert** plans a local notification. Under Calendar, **Add reminders** lists due reminders, read-only. The Apple Watch app shows the same values; open the iPhone app once to send them.
 > 5. **Oura** is optional and needs an Oura ring. It can read Oura sleep data shared to Apple Health, or sign in to an Oura account. Everything else works without it. A screen recording of the Oura sign-in is attached.
 >
@@ -59,7 +59,7 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 
 | Finding | Severity | Outcome |
 |---|---|---|
-| `APPLE-5.1.1-NO-ACCOUNT-DELETION` | Critical | Not applicable. The scanner matched the OAuth broker CI job. Readout creates no accounts; Oura sign-in is the user's own Oura account, and Disconnect revokes it |
+| `APPLE-5.1.1-NO-ACCOUNT-DELETION` | Critical | Not applicable. The scanner matched the OAuth broker CI job. Pilke creates no accounts; Oura sign-in is the user's own Oura account, and Disconnect revokes it |
 | `BOTH-UNSAFE-DEEPLINK` | High | Accepted. The custom scheme carries only a widget tile ID, which `TileLink` validates. The Oura callback goes through `ASWebAuthenticationSession` with state and PKCE checks, so another app claiming the scheme cannot receive it |
 | `APPLE-EXPORT-COMPLIANCE-MISSING` | High | Fixed: `ITSAppUsesNonExemptEncryption` set to `NO` |
 | `APPLE-ACCESSIBILITY-DYNAMICTYPE` | Medium | Not applicable. The fixed size is a checkmark icon scaled with the layout editor's drag preview |

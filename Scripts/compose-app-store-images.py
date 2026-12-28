@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose captioned 6.9-inch App Store images (1320 x 2868) for Readout.
+"""Compose captioned 6.9-inch App Store images (1320 x 2868) for Pilke.
 
 Usage: compose-app-store-images.py RAW_DIR WIDGET_DIR OUT_DIR
 

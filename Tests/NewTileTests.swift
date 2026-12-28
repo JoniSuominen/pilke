@@ -27,7 +27,7 @@ final class TileLinkTests: XCTestCase {
         )
         XCTAssertEqual(TileLink.externalURL(for: "steps", metrics: [], ouraMethod: .direct)?.scheme, "x-apple-health")
         XCTAssertEqual(TileLink.externalURL(for: "sleep", metrics: [], ouraMethod: .appleHealth)?.scheme, "x-apple-health")
-        XCTAssertNil(TileLink.externalURL(for: "sleep", metrics: [], ouraMethod: .direct), "Oura account data stays in Readout")
+        XCTAssertNil(TileLink.externalURL(for: "sleep", metrics: [], ouraMethod: .direct), "Oura account data stays in Pilke")
         XCTAssertNil(TileLink.externalURL(for: "uv", metrics: [], ouraMethod: .direct))
         XCTAssertNil(TileLink.externalURL(for: "unknown", metrics: [], ouraMethod: .direct))
     }

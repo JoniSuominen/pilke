@@ -21,7 +21,7 @@ struct PrivacyPolicyView: View {
                 }
                 Section("Widget freshness") {
                     Text("Widgets show the last successfully fetched data and its age in minutes. Tap the refresh tile to update. iOS decides when widgets reload in the background. Between reloads, weather tiles move to the next hour from the saved forecast, and Apple Health can wake the app when new steps, workouts, or sleep arrive.")
-                    Text("Tapping a tile opens Readout, which hands calendar tiles to Calendar and health tiles to Apple Health. The link names only the tile, never its value.")
+                    Text("Tapping a tile opens Pilke, which hands calendar tiles to Calendar and health tiles to Apple Health. The link names only the tile, never its value.")
                 }
             }
             .navigationTitle("Privacy policy")

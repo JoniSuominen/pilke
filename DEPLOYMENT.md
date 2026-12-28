@@ -1,4 +1,4 @@
-# Build, connect Oura, and release Readout
+# Build, connect Oura, and release Pilke
 
 The app and widget source are included. A signed release still needs an Apple Developer team, device testing, App Store Connect setup, and a deployed Oura broker if you want direct Oura account access. Do not publish a build with an unconfigured or unverified Oura account mode.
 
@@ -68,7 +68,7 @@ Register them under the Apple Developer team that will distribute the app. Enabl
 1. In **Xcode → Settings → Accounts**, add the developer Apple ID.
 2. Select each target's **Signing & Capabilities**, choose the Team, and enable automatic signing. Confirm matching App Group entitlements.
 3. Connect and trust the iPhone, enable Developer Mode if requested, select it as the run destination, and press **⌘R**.
-4. Launch Readout once before adding widgets. Add your Google account to iOS Calendar if you want its events to appear; Readout uses EventKit rather than Google sign-in.
+4. Launch Pilke once before adding widgets. Add your Google account to iOS Calendar if you want its events to appear; Pilke uses EventKit rather than Google sign-in.
 
 ### Build and install from Terminal
 
@@ -96,7 +96,7 @@ These checks require execution on a real iPhone; their presence here does not me
 - [ ] Calendar permission denial, no upcoming events, changed events, and a Google calendar configured in iOS behave correctly.
 - [ ] Reminders: permission granted and denied, a late one, one due today without a time, and one completed in Reminders. Hidden titles read "Reminder".
 - [ ] UV alert: turning it on asks for notifications, a refusal turns it off again, and one alert arrives 30 minutes before the chosen level.
-- [ ] Watch: installing the iPhone app offers the watch app; values appear after opening Readout on the phone; weather updates with the phone out of reach; disconnecting a source clears it. Try every watch widget shape, and the wrist-down view.
+- [ ] Watch: installing the iPhone app offers the watch app; values appear after opening Pilke on the phone; weather updates with the phone out of reach; disconnecting a source clears it. Try every watch widget shape, and the wrist-down view.
 - [ ] Small, medium, and large Home Screen widgets plus all three Lock Screen families render correctly. Edit a layout and confirm installed widgets update; pick different layouts for two widgets of the same size.
 - [ ] A Lock Screen widget added before an update keeps its settings, and **Second line** changes the rectangular widget. UV bars stay readable on a tinted Home Screen.
 - [ ] The widget refresh tile updates weather, Health, and Calendar values without opening the app, and its minute age resets.

@@ -1,6 +1,6 @@
-# Readout data architecture
+# Pilke data architecture
 
-Readout stores the current dashboard on the iPhone and shares a small snapshot with its widgets. It does not require a hosted user database or a Readout account. Direct Oura access adds a network dependency and a separately operated OAuth token broker.
+Pilke stores the current dashboard on the iPhone and shares a small snapshot with its widgets. It does not require a hosted user database or a Pilke account. Direct Oura access adds a network dependency and a separately operated OAuth token broker.
 
 ## Data flow
 
@@ -30,7 +30,7 @@ Each widget stores its own AppIntent configuration through iOS. The timeline pro
 
 The app fetches data on launch, foreground activation, manual refresh, and when iOS grants a background refresh opportunity. A background refresh is requested after about 30 minutes, but iOS may delay it or never run it. Widget timelines reload about every 30 minutes by day and every 2 hours from 23:00 to 06:00, with a reload at 06:00 so the morning starts fresh. Low Power Mode stretches both by half. A timeline also reloads just after a shown value expires, such as an event ending or midnight. Each reload refreshes sources older than 10 minutes. Between reloads, widgets step the weather tiles hour by hour from the cached Open-Meteo forecast without fetching. Apple Health background delivery wakes the app for new steps (at most hourly, updating the cache only) and for a new workout or Oura sleep (at once, also reloading widgets); the refresh tile refreshes every eligible source at once and reports failures. Passive reloads stay silent on failure, since Health data is unreadable while the device is locked. Widgets render cached data with the age of the oldest shown value in whole minutes, stepped by one timeline entry per minute, and identify snapshots at least an hour old as stale, or three hours old at night. Only a successful source fetch updates that age.
 
-Disconnect removes a source's local display data and stops using its credentials immediately. Oura account disconnect attempts Keychain removal and remote revocation, reporting both results. **Delete local data** clears Readout's snapshots, widget layouts and their background photos, weather location, calendar selections, and connection state, and attempts credential removal. Installed widget settings remain managed by iOS. A nonsecret cleanup result remains in app preferences so failed credential removal is visible after relaunch and can be retried. It does not delete records from Apple Health, Calendar, or Oura. Revoke provider permissions in iOS Settings or your Oura account when needed.
+Disconnect removes a source's local display data and stops using its credentials immediately. Oura account disconnect attempts Keychain removal and remote revocation, reporting both results. **Delete local data** clears Pilke's snapshots, widget layouts and their background photos, weather location, calendar selections, and connection state, and attempts credential removal. Installed widget settings remain managed by iOS. A nonsecret cleanup result remains in app preferences so failed credential removal is visible after relaunch and can be retried. It does not delete records from Apple Health, Calendar, or Oura. Revoke provider permissions in iOS Settings or your Oura account when needed.
 
 ## Operating commitments
 

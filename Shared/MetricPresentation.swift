@@ -117,7 +117,7 @@ enum TileLink {
     }
 
     /// Calendar opens on the event's day and Apple Health opens for health
-    /// tiles. Nil keeps the person in Readout.
+    /// tiles. Nil keeps the person in Pilke.
     static func externalURL(
         for metricID: String,
         metrics: [DashboardMetric],
