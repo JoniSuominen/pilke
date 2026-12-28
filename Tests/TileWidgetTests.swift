@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 import XCTest
 @testable import Readout
 
@@ -118,6 +119,13 @@ final class WidgetDesignTests: XCTestCase {
         XCTAssertNil(WidgetAppearance.system.colorScheme)
         XCTAssertEqual(WidgetAppearance.light.colorScheme, .light)
         XCTAssertEqual(WidgetAppearance.dark.colorScheme, .dark)
+    }
+
+    func testClearAndTintedHomeScreensIgnoreTheStyle() {
+        for appearance in WidgetAppearance.allCases {
+            XCTAssertEqual(appearance.drawn(in: .fullColor), appearance)
+            XCTAssertEqual(appearance.drawn(in: .accented), .system)
+        }
     }
 
     func testNearestPlacementSnapsPastTakenCellsAndGivesUpWhenFarAway() throws {

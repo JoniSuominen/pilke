@@ -113,7 +113,7 @@ struct LayoutEditorView: View {
                         .disabled(addableItems.isEmpty)
                 }
                 if let tile = selectedTile { selectedTileControls(tile) }
-                Section("Style") {
+                Section {
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 12) {
                             ForEach(WidgetAppearance.allCases) { appearance in
@@ -123,6 +123,12 @@ struct LayoutEditorView: View {
                             }
                         }
                         .padding(.vertical, 4)
+                    }
+                } header: {
+                    Text("Style")
+                } footer: {
+                    if #available(iOS 26, *) {
+                        Text("To see your wallpaper through widgets, touch and hold the Home Screen, tap Edit, then Customize, and choose Clear. This changes all icons and widgets, and hides this style and photo.")
                     }
                 }
                 backgroundPhotoSection

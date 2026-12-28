@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 
 /// A plain sRGB color whose contrast against a background can be measured.
 struct WidgetRGB: Equatable {
@@ -45,7 +46,8 @@ enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
     case dark
     case black
     // There is no transparent style: iOS draws a dark box behind a clear
-    // widget, never the wallpaper. Layouts saved with it load as System.
+    // widget, never the wallpaper. Layouts saved with it load as System. Only
+    // the Home Screen's own Clear look shows the wallpaper; see `drawn(in:)`.
     case sky
     case ember
 
@@ -124,9 +126,20 @@ enum WidgetAppearance: String, Codable, CaseIterable, Identifiable {
     /// secondary style is too faint on these backgrounds.
     static let gradientSecondaryOpacity = 0.78
 
-    /// Captions and other secondary text.
-    var secondaryInk: AnyShapeStyle {
-        isGradient ? AnyShapeStyle(Color.white.opacity(Self.gradientSecondaryOpacity)) : AnyShapeStyle(HierarchicalShapeStyle.secondary)
+    /// The appearance tiles draw in. On a Clear or Tinted Home Screen iOS
+    /// removes the widget's background and recolors its content, so colors
+    /// picked for that background no longer apply.
+    func drawn(in mode: WidgetRenderingMode) -> WidgetAppearance {
+        mode == .fullColor ? self : .system
+    }
+
+    /// Captions and other secondary text. Without a background it is drawn
+    /// stronger, since any wallpaper can lie behind it.
+    func secondaryInk(in mode: WidgetRenderingMode) -> AnyShapeStyle {
+        guard mode == .fullColor else {
+            return AnyShapeStyle(Color.primary.opacity(Self.gradientSecondaryOpacity))
+        }
+        return isGradient ? AnyShapeStyle(Color.white.opacity(Self.gradientSecondaryOpacity)) : AnyShapeStyle(HierarchicalShapeStyle.secondary)
     }
 
     /// An indicator color. On a gradient the system colors lose contrast, so
@@ -155,12 +168,15 @@ extension EnvironmentValues {
 
 private struct WidgetAppearanceModifier: ViewModifier {
     @Environment(\.colorScheme) private var systemScheme
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let appearance: WidgetAppearance
 
+    @ViewBuilder
     func body(content: Content) -> some View {
+        let drawn = appearance.drawn(in: renderingMode)
         content
-            .environment(\.colorScheme, appearance.colorScheme ?? systemScheme)
-            .environment(\.widgetAppearanceStyle, appearance)
+            .environment(\.colorScheme, drawn.colorScheme ?? systemScheme)
+            .environment(\.widgetAppearanceStyle, drawn)
     }
 }
 

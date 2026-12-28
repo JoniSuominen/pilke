@@ -117,8 +117,10 @@ private struct MetricTileView: View {
     let size: CGSize
 
     @Environment(\.widgetAppearanceStyle) private var appearance
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var scale: CGFloat { context.scale }
+    private var secondaryInk: AnyShapeStyle { appearance.secondaryInk(in: renderingMode) }
     private var value: String { metric?.value ?? "—" }
     private var title: String { metric?.title ?? descriptor.name }
     private var detail: String { metric?.detail ?? "" }
@@ -158,7 +160,7 @@ private struct MetricTileView: View {
             if tile.width >= 2 && !detail.isEmpty {
                 Text(tile.width >= 3 ? detail : shortDetail)
                     .font(.system(size: 10 * scale))
-                    .foregroundStyle(appearance.secondaryInk)
+                    .foregroundStyle(secondaryInk)
                     .lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -176,7 +178,7 @@ private struct MetricTileView: View {
             if size.height >= 56 * scale && !shortDetail.isEmpty {
                 Text(shortDetail)
                     .font(.system(size: 10 * scale))
-                    .foregroundStyle(appearance.secondaryInk)
+                    .foregroundStyle(secondaryInk)
                     .lineLimit(tile.height >= 3 ? 2 : 1).minimumScaleFactor(0.8)
             }
             Spacer(minLength: 0)
@@ -192,7 +194,7 @@ private struct MetricTileView: View {
                     indicator(size: 11 * scale, prefersText: false)
                     Text(title)
                         .font(.system(size: 10 * scale, weight: .medium))
-                        .foregroundStyle(appearance.secondaryInk)
+                        .foregroundStyle(secondaryInk)
                 }
                 .lineLimit(1)
             }
@@ -213,7 +215,7 @@ private struct MetricTileView: View {
             if !detail.isEmpty {
                 Text(detail)
                     .font(.system(size: 10.5 * scale))
-                    .foregroundStyle(appearance.secondaryInk)
+                    .foregroundStyle(secondaryInk)
                     .lineLimit(tile.height >= 3 ? 2 : 1)
             }
             Spacer(minLength: 0)
@@ -254,7 +256,7 @@ private struct MetricTileView: View {
                     if showsIndicator { indicator(size: fontSize, prefersText: false) }
                     (Text(when).fontWeight(.semibold)
                         + Text(" " + metric.value)
-                        + Text(relative).foregroundStyle(appearance.secondaryInk))
+                        + Text(relative).foregroundStyle(secondaryInk))
                         .font(.system(size: fontSize))
                         .lineLimit(tile.height)
                         .minimumScaleFactor(0.8)
@@ -267,7 +269,7 @@ private struct MetricTileView: View {
                 if showsIndicator { indicator(size: fontSize, prefersText: false) }
                 Text(metric == nil ? "—" : tile.width >= 2 ? "No upcoming events" : "None")
                     .font(.system(size: fontSize))
-                    .foregroundStyle(appearance.secondaryInk)
+                    .foregroundStyle(secondaryInk)
                     .lineLimit(1).minimumScaleFactor(0.7)
                 Spacer(minLength: 0)
             }
@@ -287,7 +289,7 @@ private struct MetricTileView: View {
                     if showsIndicator { indicator(size: fontSize, prefersText: false) }
                     Text(metric == nil ? "—" : tile.width >= 2 ? "No upcoming events" : "None")
                         .font(.system(size: fontSize))
-                        .foregroundStyle(appearance.secondaryInk)
+                        .foregroundStyle(secondaryInk)
                         .lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(height: rowHeight)
@@ -365,14 +367,18 @@ private struct SyncTileView: View {
     let isTrailing: Bool
 
     @Environment(\.widgetAppearanceStyle) private var appearance
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     private var scale: CGFloat { context.scale }
+    private var secondaryInk: AnyShapeStyle { appearance.secondaryInk(in: renderingMode) }
     private var freshness: DashboardFreshness { context.freshness }
     private var isStale: Bool { freshness.isStale(at: context.now) }
     private var needsAttention: Bool { freshness.hasError || isStale }
 
     private var symbol: String {
-        freshness.hasError ? "exclamationmark.arrow.circlepath" : "arrow.clockwise"
+        // Clear and Tinted Home Screens drop the warning color, so there the
+        // symbol has to show stale data too.
+        freshness.hasError || (isStale && renderingMode != .fullColor) ? "exclamationmark.arrow.circlepath" : "arrow.clockwise"
     }
 
     private var age: String? {
@@ -404,12 +410,12 @@ private struct SyncTileView: View {
         return HStack(spacing: 3 * scale) {
             Image(systemName: symbol)
                 .font(.system(size: fontSize, weight: .semibold))
-                .foregroundStyle(needsAttention ? AnyShapeStyle(appearance.warningColor) : appearance.secondaryInk)
+                .foregroundStyle(needsAttention ? AnyShapeStyle(appearance.warningColor) : secondaryInk)
                 .widgetAccentable()
             if tile.style == .standard, let age {
                 Text(age)
                     .font(.system(size: fontSize, weight: .medium).monospacedDigit())
-                    .foregroundStyle(needsAttention ? AnyShapeStyle(HierarchicalShapeStyle.primary) : appearance.secondaryInk)
+                    .foregroundStyle(needsAttention ? AnyShapeStyle(HierarchicalShapeStyle.primary) : secondaryInk)
                     .lineLimit(1).minimumScaleFactor(0.6)
                     .invalidatableContent()
             }
