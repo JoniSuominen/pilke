@@ -33,7 +33,7 @@ SLIDES = [
     ("3-layouts", "widgets-light", "light", "Design your own layout",
      "Choose the tiles and sizes for every widget."),
     ("4-privacy", "sources-light", "light", "No account. No ads.",
-     "Health and calendar data stay on your iPhone."),
+     "Health and calendar data stay on your devices."),
     ("5-dark", "today-dark", "dark", "Made for Dark Mode",
      "Easy on the eyes, day and night."),
 ]

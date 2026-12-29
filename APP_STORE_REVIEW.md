@@ -48,7 +48,7 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 >
 > To test:
 > 1. Open the **Sources** tab and tap **Connect** on Weather. Allow location, or pick a city instead.
-> 2. Connect **Apple Health** and **Calendar**, and choose which calendars to read. Health data is read-only and stays on the device.
+> 2. Connect **Apple Health** and **Calendar**, and choose which calendars to read. Health data is read-only and stays on the user's iPhone and paired watch.
 > 3. The **Today** tab shows the values. The **Widgets** tab designs widget layouts; add the Pilke widget from the Home Screen.
 > 4. Optional: under Weather, **UV alert** plans a local notification. Under Calendar, **Add reminders** lists due reminders, read-only. The Apple Watch app shows the same values; open the iPhone app once to send them.
 > 5. **Oura** is optional and needs an Oura ring. It can read Oura sleep data shared to Apple Health, or sign in to an Oura account. Everything else works without it. A screen recording of the Oura sign-in is attached.

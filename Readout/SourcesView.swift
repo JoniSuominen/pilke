@@ -25,7 +25,7 @@ struct SourcesView: View {
                 Section {
                     Button("Read privacy policy") { showingPrivacy = true }
                 } footer: {
-                    Text("Values stay on this iPhone and are shared only with your widgets. Weather sends an approximate location to Open-Meteo. An Oura account also contacts Oura and the secure sign-in service.")
+                    Text("Values stay on your devices and are shared only with your widgets and Apple Watch. Weather sends an approximate location to Open-Meteo. An Oura account also contacts Oura and the secure sign-in service.")
                 }
 
                 Section {
@@ -270,7 +270,7 @@ struct PermissionPrimer: View {
         case .appleHealth:
             return Facts(
                 reads: "Steps, distance, active energy, exercise and its goal, workouts, heart rates, and heart rate variability. You pick which on the next screen.",
-                sends: "Nothing. The values stay on this iPhone.",
+                sends: "Nothing. The values stay on your devices.",
                 never: "Writes to your health records."
             )
         case .oura where ouraMethod == .direct:
@@ -282,13 +282,13 @@ struct PermissionPrimer: View {
         case .oura:
             return Facts(
                 reads: "Sleep that Oura saved in Apple Health, without Readiness or sleep scores. Turn on sharing in the Oura app first.",
-                sends: "Nothing. The values stay on this iPhone.",
+                sends: "Nothing. The values stay on your devices.",
                 never: "Writes to your health records."
             )
         case .calendar:
             return Facts(
                 reads: "Events from calendars you pick after connecting. None are picked for you.",
-                sends: "Nothing. Events stay on this iPhone.",
+                sends: "Nothing. Events stay on your devices.",
                 never: "Changes an event, or shows titles unless you turn them on."
             )
         }
