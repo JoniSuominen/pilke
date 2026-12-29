@@ -1,5 +1,5 @@
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class UVDayTests: XCTestCase {
     private let today = 1_799_971_200.0

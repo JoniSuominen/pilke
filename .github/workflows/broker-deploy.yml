@@ -104,6 +104,6 @@ jobs:
             sleep 10
           done
           curl -fsS "$base/config" \
-            | jq -e '(.client_id | length > 0) and .redirect_uri == "com.jonisuominen.readout://oauth/oura"' >/dev/null \
+            | jq -e '(.client_id | length > 0) and .redirect_uri == "com.jonisuominen.pilke://oauth/oura"' >/dev/null \
             || { echo "::error::$base/config is missing the client ID or callback"; exit 1; }
           echo "Broker deployed and healthy at $base" >> "$GITHUB_STEP_SUMMARY"

@@ -1,14 +1,14 @@
 import SwiftUI
 
 @main
-struct ReadoutApp: App {
+struct PilkeApp: App {
     @Environment(\.scenePhase) private var scenePhase
 
     init() {
         #if DEBUG
         if ScreenshotDemo.isActive { ScreenshotDemo.seed() }
         #endif
-        ReadoutBackgroundRefresh.register()
+        PilkeBackgroundRefresh.register()
         #if DEBUG
         if !ScreenshotDemo.isActive { WatchLink.shared.activate() }
         #else
@@ -27,7 +27,7 @@ struct ReadoutApp: App {
             ContentView()
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .background { ReadoutBackgroundRefresh.schedule() }
+            if phase == .background { PilkeBackgroundRefresh.schedule() }
         }
     }
 }

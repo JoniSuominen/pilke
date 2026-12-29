@@ -1,7 +1,7 @@
 import EventKit
 import Foundation
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class CalendarPrivacyTests: XCTestCase {
     override func setUp() {

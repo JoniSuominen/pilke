@@ -114,7 +114,7 @@ final class ConnectorManager: ObservableObject {
             }
             activities[source] = .idle
             WidgetCenter.shared.reloadAllTimelines()
-            ReadoutBackgroundRefresh.schedule()
+            PilkeBackgroundRefresh.schedule()
         } catch {
             if handle(error, for: source, operation: operation) { WidgetCenter.shared.reloadAllTimelines() }
         }
@@ -135,7 +135,7 @@ final class ConnectorManager: ObservableObject {
         activities[source] = .disconnecting
         synchronizeFromStore()
         WidgetCenter.shared.reloadAllTimelines()
-        if connectedSources.isEmpty { ReadoutBackgroundRefresh.cancel() }
+        if connectedSources.isEmpty { PilkeBackgroundRefresh.cancel() }
         let result = await connector.disconnect()
         guard operationIDs[source] == operation else { return }
         record(result, for: source)
@@ -285,7 +285,7 @@ final class ConnectorManager: ObservableObject {
         disconnectResults = [:]
         dataDeletionResult = nil
         ouraConnectionMethod = .appleHealth
-        ReadoutBackgroundRefresh.cancel()
+        PilkeBackgroundRefresh.cancel()
         publishChanges()
         WidgetCenter.shared.reloadAllTimelines()
         // Clear credentials even if the account never finished connecting.

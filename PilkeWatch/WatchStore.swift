@@ -79,8 +79,8 @@ final class WatchStore: NSObject, ObservableObject {
 
     #if DEBUG
     /// Sample data for looking at the watch app in CI: launch with
-    /// `-ReadoutScreenshotDemo YES`. Release builds contain none of this.
-    nonisolated static var isDemo: Bool { UserDefaults.standard.bool(forKey: "ReadoutScreenshotDemo") }
+    /// `-PilkeScreenshotDemo YES`. Release builds contain none of this.
+    nonisolated static var isDemo: Bool { UserDefaults.standard.bool(forKey: "PilkeScreenshotDemo") }
 
     static func seedDemo() {
         DashboardStore.deleteLocalData()
@@ -89,7 +89,7 @@ final class WatchStore: NSObject, ObservableObject {
         }
         DashboardStore.connectedSources = Set(DataSource.allCases)
         // Screenshots cannot scroll, so this brings up what is below the weather.
-        if UserDefaults.standard.bool(forKey: "ReadoutHideWeather") {
+        if UserDefaults.standard.bool(forKey: "PilkeHideWeather") {
             var layout = TodayLayoutStore.layout
             for metric in MetricCatalog.all where metric.source == .weather { layout.setShown(metric.id, false) }
             TodayLayoutStore.layout = layout

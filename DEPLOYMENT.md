@@ -9,12 +9,12 @@ The app and widget source are included. A signed release still needs an Apple De
 
    ```bash
    brew install xcodegen
-   cd /path/to/readout
+   cd /path/to/pilke
    xcodegen generate
-   open Readout.xcodeproj
+   open Pilke.xcodeproj
    ```
 
-3. Select the **Readout** scheme and an installed iPhone simulator. Press **⌘R**.
+3. Select the **Pilke** scheme and an installed iPhone simulator. Press **⌘R**.
 4. Open Today, Sources, and Widgets. Test empty states and saved widget choices. HealthKit availability and data vary in the simulator; final health authorization testing needs an iPhone.
 5. Launch the app once, return to the Home Screen, long-press an empty area, and add the small, medium, and large Dashboard widgets. Design layouts in the Widgets tab and pick one per widget in Edit Widget. Customize the Lock Screen to add circular, rectangular, and inline widgets.
 
@@ -24,12 +24,12 @@ The app and widget source are included. A signed release still needs an Apple De
 
 The **iPhone Build** workflow archives the app and widget for a real arm64 iPhone on GitHub's macOS runner. It runs on pushes to `main` and from **Actions → iPhone Build → Run workflow**. A manual run can include an optional public HTTPS Oura broker URL; the repository variable `OURA_BROKER_URL` is used if that input is empty. The workflow does not need Apple signing secrets.
 
-After the workflow succeeds, download `readout-iphone-unsigned-<commit SHA>` from its **Artifacts** section. It contains `Readout.xcarchive.zip`, `BUILD_INFO.json`, `SHA256SUMS`, and `INSTALLING.md`. Verify it on a Mac:
+After the workflow succeeds, download `pilke-iphone-unsigned-<commit SHA>` from its **Artifacts** section. It contains `Pilke.xcarchive.zip`, `BUILD_INFO.json`, `SHA256SUMS`, and `INSTALLING.md`. Verify it on a Mac:
 
 ```bash
 shasum -a 256 -c SHA256SUMS
-unzip Readout.xcarchive.zip
-open Readout.xcarchive
+unzip Pilke.xcarchive.zip
+open Pilke.xcarchive
 ```
 
 The archive opens in Xcode Organizer for inspection. It is **unsigned and cannot be installed on your iPhone** until Apple signing and provisioning are supplied. AirDrop and the iPhone Files app do not install this artifact. For a reliable local installation, check out the source commit listed in `BUILD_INFO.json` and use the signed build script below. If you already have a Mac, `Scripts/archive-iphone.sh` produces the same unsigned package under `build/iphone-artifacts`.
@@ -41,7 +41,7 @@ Apple Health mode can read Oura sleep shared by the Oura app without a broker. F
 1. Register an Oura developer application and register this callback URI exactly:
 
    ```text
-   com.jonisuominen.readout://oauth/oura
+   com.jonisuominen.pilke://oauth/oura
    ```
 
    If you fork the app and change the callback scheme, update the iOS URL scheme, `OuraConfiguration.callbackURL`, broker callback configuration, and Oura registration together. Oura may require application approval for access beyond its developer testing limit; check the current provider requirements before a public launch.
@@ -57,13 +57,13 @@ No live broker URL or account credentials are included in this repository. The a
 
 The configured release identifiers are:
 
-- App: `com.jonisuominen.readout`
-- Widget: `com.jonisuominen.readout.widget`
-- Watch app: `com.jonisuominen.readout.watchkitapp`
-- Watch widget: `com.jonisuominen.readout.watchkitapp.widget`
-- App Group: `group.com.jonisuominen.readout`
+- App: `com.jonisuominen.pilke`
+- Widget: `com.jonisuominen.pilke.widget`
+- Watch app: `com.jonisuominen.pilke.watchkitapp`
+- Watch widget: `com.jonisuominen.pilke.watchkitapp.widget`
+- App Group: `group.com.jonisuominen.pilke`
 
-Register them under the Apple Developer team that will distribute the app. Enable the App Group for all four targets, and HealthKit for the app and its widget; the widget reads Health data when it refreshes. Contributors must replace the identifiers consistently in `project.yml`, the entitlement files, `ReadoutWatch/Info.plist`, and the shared store.
+Register them under the Apple Developer team that will distribute the app. Enable the App Group for all four targets, and HealthKit for the app and its widget; the widget reads Health data when it refreshes. Contributors must replace the identifiers consistently in `project.yml`, the entitlement files, `PilkeWatch/Info.plist`, and the shared store.
 
 1. In **Xcode → Settings → Accounts**, add the developer Apple ID.
 2. Select each target's **Signing & Capabilities**, choose the Team, and enable automatic signing. Confirm matching App Group entitlements.
@@ -111,7 +111,7 @@ These checks require execution on a real iPhone; their presence here does not me
 
 1. Complete the simulator checks, broker tests, and physical-device checklist. Resolve any outstanding CI failure.
 2. Create an App Store Connect app record with the final bundle ID. Confirm the production broker configuration is in the archive.
-3. Provide screenshots, app metadata, review instructions, and the [public privacy policy URL](https://github.com/JoniSuominen/readout/blob/main/PRIVACY.md). Answer App Store privacy questions based on the deployed app and broker, including the hosting platform's behavior. [APP_STORE_REVIEW.md](APP_STORE_REVIEW.md) lists the answers, the review notes, and the pre-submission checks.
+3. Provide screenshots, app metadata, review instructions, and the [public privacy policy URL](https://github.com/JoniSuominen/pilke/blob/main/PRIVACY.md). Answer App Store privacy questions based on the deployed app and broker, including the hosting platform's behavior. [APP_STORE_REVIEW.md](APP_STORE_REVIEW.md) lists the answers, the review notes, and the pre-submission checks.
 4. Select **Any iOS Device (arm64)**, then **Product → Archive**. In Organizer choose **Distribute App → App Store Connect → Upload**.
 5. After processing, add TestFlight internal testers. External testers require Apple's beta review. Submit for App Store review only after the release checks pass.
 
@@ -120,7 +120,7 @@ These checks require execution on a real iPhone; their presence here does not me
 The **TestFlight** workflow archives, signs, and uploads a build when you run it by hand from the Actions tab. It has not been run against a real team yet, so treat the first run as a test. It needs a paid Apple Developer Program membership; free provisioning cannot upload to TestFlight.
 
 1. In [App Store Connect → Users and Access → Integrations](https://appstoreconnect.apple.com/access/integrations/api), create a team API key with the **Admin** role, which automatic signing needs to create certificates and profiles. Download the `.p8` file once.
-2. Create the App Store Connect app record for `com.jonisuominen.readout`.
+2. Create the App Store Connect app record for `com.jonisuominen.pilke`.
 3. In the GitHub repository, open **Settings → Secrets and variables → Actions** and add `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` (the whole text of the `.p8` file).
 4. Run **TestFlight** from the Actions tab. The build number is the workflow run number. Processing takes a few minutes before the build shows under TestFlight.
 
@@ -134,6 +134,6 @@ The other workflows build simulator checks and an unsigned device archive, and c
 
 **Oura account cannot connect:** confirm the broker HTTPS URL, `/config`, registered callback, Worker secrets, and provider app authorization. Never paste token responses into GitHub issues. Apple Health mode remains available without a broker.
 
-**Missing project or module:** run `xcodegen generate` and open `Readout.xcodeproj`.
+**Missing project or module:** run `xcodegen generate` and open `Pilke.xcodeproj`.
 
 **Signing failure:** check that the team owns both bundle IDs and the App Group and has enabled the necessary capabilities, then regenerate the project.

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 /// Phone and watch use the same store code, so one store plays both here.
 final class WatchSnapshotTests: XCTestCase {

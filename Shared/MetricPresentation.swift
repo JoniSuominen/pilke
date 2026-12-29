@@ -100,7 +100,7 @@ enum EventTiming {
 /// Where a tapped widget tile leads. The widget link carries only the metric
 /// id; the app turns it into the app that owns the data.
 enum TileLink {
-    static let scheme = "com.jonisuominen.readout"
+    static let scheme = "com.jonisuominen.pilke"
     static let host = "open"
 
     static func url(for metricID: String) -> URL? {

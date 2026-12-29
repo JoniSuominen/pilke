@@ -3,22 +3,22 @@ import Foundation
 
 /// Sample data for App Store screenshots, captured in the simulator by the
 /// App Store screenshots workflow. Debug builds only: launch with
-/// `-ReadoutScreenshotDemo YES`, and optionally `-ReadoutTab <index>` and
-/// `-ReadoutOpen <page>`: a source's raw value, `editor`, `edit-today`, or
+/// `-PilkeScreenshotDemo YES`, and optionally `-PilkeTab <index>` and
+/// `-PilkeOpen <page>`: a source's raw value, `editor`, `edit-today`, or
 /// `new-layout`.
 /// Release builds contain none of this.
 enum ScreenshotDemo {
     static var isActive: Bool {
-        UserDefaults.standard.bool(forKey: "ReadoutScreenshotDemo")
+        UserDefaults.standard.bool(forKey: "PilkeScreenshotDemo")
     }
 
     static var initialTab: Int {
-        UserDefaults.standard.integer(forKey: "ReadoutTab")
+        UserDefaults.standard.integer(forKey: "PilkeTab")
     }
 
     /// The page to start on, for looking at screens below the tabs.
     static var openedPage: String? {
-        isActive ? UserDefaults.standard.string(forKey: "ReadoutOpen") : nil
+        isActive ? UserDefaults.standard.string(forKey: "PilkeOpen") : nil
     }
 
     static var openedSource: DataSource? { openedPage.flatMap(DataSource.init(rawValue:)) }

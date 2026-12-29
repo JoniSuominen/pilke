@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct ReadoutWatchApp: App {
+struct PilkeWatchApp: App {
     @StateObject private var store = WatchStore.shared
 
     init() {

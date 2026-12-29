@@ -1,8 +1,8 @@
 import WidgetKit
 import SwiftUI
 
-struct ReadoutWidget: Widget {
-    let kind = "ReadoutWidget"
+struct PilkeWidget: Widget {
+    let kind = "PilkeWidget"
 
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: kind, intent: HomeWidgetIntent.self, provider: Provider<HomeWidgetIntent>()) { entry in

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class UVAlertTests: XCTestCase {
     /// Midnight UTC, the start of the forecast's first day.

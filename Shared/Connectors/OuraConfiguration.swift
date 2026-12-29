@@ -1,7 +1,7 @@
 import Foundation
 
 struct OuraConfiguration {
-    static let callbackURL = URL(string: "com.jonisuominen.readout://oauth/oura")!
+    static let callbackURL = URL(string: "com.jonisuominen.pilke://oauth/oura")!
     /// Daily summaries, blood oxygen, and heart health. People can decline
     /// any of them; the app then shows only what was granted.
     static let requestedScope = "daily spo2 heart_health"

@@ -1,5 +1,5 @@
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class WidgetTemplateTests: XCTestCase {
     override func setUp() {

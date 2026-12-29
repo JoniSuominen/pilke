@@ -1,5 +1,5 @@
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class DashboardSectionTests: XCTestCase {
     private func metric(_ id: String, _ source: DataSource, origin: String? = nil) -> DashboardMetric {

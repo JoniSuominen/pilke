@@ -1,8 +1,8 @@
 import BackgroundTasks
 import Foundation
 
-enum ReadoutBackgroundRefresh {
-    static let identifier = "com.jonisuominen.readout.refresh"
+enum PilkeBackgroundRefresh {
+    static let identifier = "com.jonisuominen.pilke.refresh"
 
     static func register() {
         BGTaskScheduler.shared.register(forTaskWithIdentifier: identifier, using: nil) { task in

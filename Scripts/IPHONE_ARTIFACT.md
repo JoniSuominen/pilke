@@ -7,20 +7,20 @@ required before the app can run on a device.
 
 Contents:
 
-- `Readout.xcarchive.zip`: the app and widget archive.
+- `Pilke.xcarchive.zip`: the app and widget archive.
 - `BUILD_INFO.json`: source commit, Xcode/SDK versions, bundle IDs, and signing status.
 - `SHA256SUMS`: SHA-256 checksum for the archive ZIP.
 - `INSTALLING.md`: these instructions.
 
 On a Mac, verify the download with `shasum -a 256 -c SHA256SUMS` and unzip the
-archive. Opening `Readout.xcarchive` in Xcode Organizer lets you inspect the
+archive. Opening `Pilke.xcarchive` in Xcode Organizer lets you inspect the
 build. The archive has no signing identity or provisioning profiles; opening it
 does not make it installable.
 
 The reliable route to your own iPhone is to build and sign from the same source
 commit on your Mac:
 
-1. Clone/download `https://github.com/JoniSuominen/readout` and check out
+1. Clone/download `https://github.com/JoniSuominen/pilke` and check out
    the commit recorded in `BUILD_INFO.json`.
 2. Install Xcode and XcodeGen (`brew install xcodegen`). Add your Apple account in
    Xcode → Settings → Accounts.

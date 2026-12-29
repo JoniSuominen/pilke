@@ -1,6 +1,6 @@
 import UIKit
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class WidgetBackgroundTests: XCTestCase {
     private let wide = CGSize(width: 400, height: 200)

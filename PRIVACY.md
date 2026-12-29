@@ -44,6 +44,6 @@ Oura disconnect reports local credential removal and remote revocation separatel
 
 ## Contact and changes
 
-For privacy questions, use [the repository's GitHub Issues](https://github.com/JoniSuominen/readout/issues). Do not post health details, calendar contents, passwords, or tokens in a public issue.
+For privacy questions, use [the repository's GitHub Issues](https://github.com/JoniSuominen/pilke/issues). Do not post health details, calendar contents, passwords, or tokens in a public issue.
 
-This policy will be updated when Pilke's data handling changes. Its public URL is [this privacy policy on GitHub](https://github.com/JoniSuominen/readout/blob/main/PRIVACY.md).
+This policy will be updated when Pilke's data handling changes. Its public URL is [this privacy policy on GitHub](https://github.com/JoniSuominen/pilke/blob/main/PRIVACY.md).

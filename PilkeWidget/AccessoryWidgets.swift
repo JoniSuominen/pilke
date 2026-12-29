@@ -3,8 +3,8 @@ import SwiftUI
 
 /// Lock Screen widgets on the phone, and watch face and Smart Stack widgets
 /// on the watch.
-struct ReadoutAccessoryWidget: Widget {
-    let kind = "ReadoutAccessoryWidget"
+struct PilkeAccessoryWidget: Widget {
+    let kind = "PilkeAccessoryWidget"
 
     #if os(watchOS)
     private let summary = "One metric, or two on the rectangular widget."

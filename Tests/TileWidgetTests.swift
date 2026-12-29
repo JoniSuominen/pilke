@@ -2,7 +2,7 @@ import Foundation
 import SwiftUI
 import WidgetKit
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class WidgetDesignTests: XCTestCase {
     override func setUp() {

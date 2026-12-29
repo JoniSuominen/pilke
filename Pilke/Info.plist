@@ -30,13 +30,13 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.jonisuominen.readout.oura</string>
+			<string>com.jonisuominen.pilke.oura</string>
 			<key>CFBundleURLSchemes</key>
-			<array><string>com.jonisuominen.readout</string></array>
+			<array><string>com.jonisuominen.pilke</string></array>
 		</dict>
 	</array>
 	<key>BGTaskSchedulerPermittedIdentifiers</key>
-	<array><string>com.jonisuominen.readout.refresh</string></array>
+	<array><string>com.jonisuominen.pilke.refresh</string></array>
 	<key>UIBackgroundModes</key>
 	<array><string>fetch</string></array>
 	<key>NSCalendarsFullAccessUsageDescription</key>

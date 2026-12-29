@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class WidgetDataTests: XCTestCase {
     override func setUp() {

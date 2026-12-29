@@ -1,19 +1,19 @@
 import Foundation
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class TileLinkTests: XCTestCase {
     func testLinksNameOnlyKnownMetricsAndNothingElse() throws {
         let url = try XCTUnwrap(TileLink.url(for: "steps"))
-        XCTAssertEqual(url.absoluteString, "com.jonisuominen.readout://open/steps")
+        XCTAssertEqual(url.absoluteString, "com.jonisuominen.pilke://open/steps")
         XCTAssertEqual(TileLink.metricID(from: url), "steps")
         XCTAssertNil(TileLink.url(for: "unknown"))
         XCTAssertNil(TileLink.url(for: WidgetTile.syncID), "The refresh tile is a button, not a link")
 
         // The Oura sign-in callback shares the scheme and must never be read as a tile.
-        XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "com.jonisuominen.readout://oauth/oura?code=1"))))
-        XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "com.jonisuominen.readout://open/unknown"))))
-        XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "com.jonisuominen.readout://open/steps/extra"))))
+        XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "com.jonisuominen.pilke://oauth/oura?code=1"))))
+        XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "com.jonisuominen.pilke://open/unknown"))))
+        XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "com.jonisuominen.pilke://open/steps/extra"))))
         XCTAssertNil(TileLink.metricID(from: try XCTUnwrap(URL(string: "https://open/steps"))))
     }
 

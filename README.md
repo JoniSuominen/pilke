@@ -33,10 +33,10 @@ On a Mac with Xcode and an iOS simulator runtime installed:
 ```bash
 brew install xcodegen
 xcodegen generate
-open Readout.xcodeproj
+open Pilke.xcodeproj
 ```
 
-Choose the **Readout** scheme and run on an iPhone simulator. The GitHub Actions workflow generates the project and runs the simulator checks. See [DEPLOYMENT.md](DEPLOYMENT.md) for signing, Oura setup, and the device release checklist.
+Choose the **Pilke** scheme and run on an iPhone simulator. The GitHub Actions workflow generates the project and runs the simulator checks. See [DEPLOYMENT.md](DEPLOYMENT.md) for signing, Oura setup, and the device release checklist.
 
 To build and install on your own connected iPhone, add your Apple account in Xcode, then run:
 
@@ -49,17 +49,17 @@ The script signs with your Apple Developer team, installs the app and widget, an
 
 The **iPhone Build** workflow also produces a downloadable **unsigned arm64 `.xcarchive`** on pushes to `main` and by manual dispatch. It includes the widget, build metadata, and a checksum. This artifact requires Apple signing before installation; it is not an installable IPA or a TestFlight release. Download it from the workflow run's Artifacts section and read its `INSTALLING.md`.
 
-The app was called Readout before its first release. The Xcode targets, folders, identifiers, and this repository keep that name.
+The app was called Readout before its first release. Only the deployed Oura broker, `readout-oura-broker`, keeps that name.
 
 The configured identifiers are:
 
 | Component | Identifier |
 | --- | --- |
-| App | `com.jonisuominen.readout` |
-| Widget | `com.jonisuominen.readout.widget` |
-| Watch app | `com.jonisuominen.readout.watchkitapp` |
-| Watch widget | `com.jonisuominen.readout.watchkitapp.widget` |
-| Shared App Group | `group.com.jonisuominen.readout` |
+| App | `com.jonisuominen.pilke` |
+| Widget | `com.jonisuominen.pilke.widget` |
+| Watch app | `com.jonisuominen.pilke.watchkitapp` |
+| Watch widget | `com.jonisuominen.pilke.watchkitapp.widget` |
+| Shared App Group | `group.com.jonisuominen.pilke` |
 
 Register these identifiers and the App Group with the signing Apple Developer team. Contributors must use identifiers they control and update both entitlements and the shared store consistently.
 
@@ -77,10 +77,10 @@ The broker publishes public OAuth configuration at `GET /config` and exchanges c
 ## Repository
 
 ```text
-Readout/            SwiftUI app and source connectors
-ReadoutWidget/      WidgetKit extension
-ReadoutWatch/       Apple Watch app
-ReadoutWatchWidget/ Watch face and Smart Stack widgets
+Pilke/                SwiftUI app and source connectors
+PilkeWidget/          WidgetKit extension
+PilkeWatch/           Apple Watch app
+PilkeWatchWidget/     Watch face and Smart Stack widgets
 Shared/               Dashboard models, configuration, and local persistence
 Backend/              Oura OAuth token broker and deployment instructions
 project.yml           XcodeGen project definition

@@ -38,6 +38,6 @@ To the fullest extent the law allows, the authors and contributors are not liabl
 
 ## Changes and contact
 
-These terms may be updated; the date above shows the latest version, and continued use means you accept it. For questions, use [the repository's GitHub Issues](https://github.com/JoniSuominen/readout/issues). Do not post health details, calendar contents, passwords, or tokens in a public issue.
+These terms may be updated; the date above shows the latest version, and continued use means you accept it. For questions, use [the repository's GitHub Issues](https://github.com/JoniSuominen/pilke/issues). Do not post health details, calendar contents, passwords, or tokens in a public issue.
 
-The public URL of these terms is [this page on GitHub](https://github.com/JoniSuominen/readout/blob/main/TERMS.md).
+The public URL of these terms is [this page on GitHub](https://github.com/JoniSuominen/pilke/blob/main/TERMS.md).

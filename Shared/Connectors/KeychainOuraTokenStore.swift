@@ -26,7 +26,7 @@ struct OuraKeychainTokenStore: OuraTokenStoring {
     private let account = "oura.oauth.tokens"
 
     /// The service is fixed: the widget's bundle identifier differs from the app's.
-    init(service: String = "com.jonisuominen.readout", accessGroup: String? = DashboardStore.appGroupID) {
+    init(service: String = "com.jonisuominen.pilke", accessGroup: String? = DashboardStore.appGroupID) {
         self.service = service
         self.accessGroup = accessGroup
     }

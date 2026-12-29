@@ -228,7 +228,7 @@ extension Array where Element == DashboardMetric {
 }
 
 enum DashboardStore {
-    static let appGroupID = "group.com.jonisuominen.readout"
+    static let appGroupID = "group.com.jonisuominen.pilke"
     private static let metricsKey = "dashboard.metrics"
     private static let sourcesKey = "dashboard.sources"
     private static let updatedAtKey = "dashboard.updatedAt"

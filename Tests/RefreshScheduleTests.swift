@@ -1,5 +1,5 @@
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class WeatherForecastStepTests: XCTestCase {
     /// Midnight of "today" in the forecast's own unix times.

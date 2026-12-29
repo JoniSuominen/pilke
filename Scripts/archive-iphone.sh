@@ -46,12 +46,12 @@ OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
 mkdir -p "$REPO_ROOT/build"
 ARCHIVE_STAGE="$(mktemp -d "$REPO_ROOT/build/iphone-archive.XXXXXX")"
 trap 'rm -rf "$ARCHIVE_STAGE"' EXIT
-ARCHIVE_PATH="$ARCHIVE_STAGE/Readout.xcarchive"
+ARCHIVE_PATH="$ARCHIVE_STAGE/Pilke.xcarchive"
 cd "$REPO_ROOT"
 xcodegen generate
 BUILD_ARGS=(archive
-  -project Readout.xcodeproj
-  -scheme Readout
+  -project Pilke.xcodeproj
+  -scheme Pilke
   -configuration Release
   -destination 'generic/platform=iOS'
   -archivePath "$ARCHIVE_PATH"
@@ -60,27 +60,27 @@ BUILD_ARGS=(archive
 if [[ -n "$BROKER_URL" ]]; then BUILD_ARGS+=("OURA_BROKER_URL=$BROKER_URL"); fi
 xcodebuild "${BUILD_ARGS[@]}"
 
-APP_PATH="$ARCHIVE_PATH/Products/Applications/Readout.app"
-WIDGET_PATH="$APP_PATH/PlugIns/ReadoutWidget.appex"
-WATCH_PATH="$APP_PATH/Watch/ReadoutWatch.app"
+APP_PATH="$ARCHIVE_PATH/Products/Applications/Pilke.app"
+WIDGET_PATH="$APP_PATH/PlugIns/PilkeWidget.appex"
+WATCH_PATH="$APP_PATH/Watch/PilkeWatch.app"
 [[ -d "$APP_PATH" && -d "$WIDGET_PATH" ]] || { printf 'Archive is missing the app or widget extension.\n' >&2; exit 1; }
-[[ -d "$WATCH_PATH/PlugIns/ReadoutWatchWidget.appex" ]] || { printf 'Archive is missing the watch app or its widget.\n' >&2; exit 1; }
-xcrun lipo "$APP_PATH/Readout" -verify_arch arm64
-xcrun lipo "$WIDGET_PATH/ReadoutWidget" -verify_arch arm64
-ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE_PATH" "$OUTPUT_DIR/Readout.xcarchive.zip"
+[[ -d "$WATCH_PATH/PlugIns/PilkeWatchWidget.appex" ]] || { printf 'Archive is missing the watch app or its widget.\n' >&2; exit 1; }
+xcrun lipo "$APP_PATH/Pilke" -verify_arch arm64
+xcrun lipo "$WIDGET_PATH/PilkeWidget" -verify_arch arm64
+ditto -c -k --sequesterRsrc --keepParent "$ARCHIVE_PATH" "$OUTPUT_DIR/Pilke.xcarchive.zip"
 (
   cd "$OUTPUT_DIR"
-  shasum -a 256 Readout.xcarchive.zip > SHA256SUMS
+  shasum -a 256 Pilke.xcarchive.zip > SHA256SUMS
 )
 python3 - "$OUTPUT_DIR/BUILD_INFO.json" "$ARCHIVE_PATH" <<'PY'
 import datetime, json, pathlib, plistlib, subprocess, sys
 output, archive = sys.argv[1:]
-products = pathlib.Path(archive) / 'Products/Applications/Readout.app'
+products = pathlib.Path(archive) / 'Products/Applications/Pilke.app'
 with (products / 'Info.plist').open('rb') as file:
     app = plistlib.load(file)
-with (products / 'PlugIns/ReadoutWidget.appex/Info.plist').open('rb') as file:
+with (products / 'PlugIns/PilkeWidget.appex/Info.plist').open('rb') as file:
     widget = plistlib.load(file)
-with (products / 'Watch/ReadoutWatch.app/Info.plist').open('rb') as file:
+with (products / 'Watch/PilkeWatch.app/Info.plist').open('rb') as file:
     watch = plistlib.load(file)
 def command(*args):
     return subprocess.check_output(args, text=True).strip()
@@ -104,5 +104,5 @@ metadata = {
 pathlib.Path(output).write_text(json.dumps(metadata, indent=2) + '\n')
 PY
 cp "$REPO_ROOT/Scripts/IPHONE_ARTIFACT.md" "$OUTPUT_DIR/INSTALLING.md"
-printf 'Unsigned iPhone archive packaged at %s\n' "$OUTPUT_DIR/Readout.xcarchive.zip"
+printf 'Unsigned iPhone archive packaged at %s\n' "$OUTPUT_DIR/Pilke.xcarchive.zip"
 printf 'Signing is required before iPhone installation. Read %s/INSTALLING.md\n' "$OUTPUT_DIR"

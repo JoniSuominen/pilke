@@ -56,23 +56,23 @@ jobs:
       - name: Build and install the debug app
         run: |
           xcodebuild build \
-            -project Readout.xcodeproj \
-            -scheme Readout \
+            -project Pilke.xcodeproj \
+            -scheme Pilke \
             -configuration Debug \
             -destination "id=$UDID" \
             -derivedDataPath build \
             OURA_BROKER_URL="$OURA_BROKER_URL" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Readout.app
+          xcrun simctl install "$UDID" build/Build/Products/Debug-iphonesimulator/Pilke.app
 
       - name: Capture app screens
         run: |
           mkdir -p screenshots/raw
           capture() {  # name, tab, appearance, page below the tab (optional)
             xcrun simctl ui "$UDID" appearance "$3"
-            xcrun simctl terminate "$UDID" com.jonisuominen.readout >/dev/null 2>&1 || true
-            xcrun simctl launch "$UDID" com.jonisuominen.readout -ReadoutScreenshotDemo YES -ReadoutTab "$2" \
-              -ReadoutOpen "${4:-none}" -AppleLanguages "(en-GB)" -AppleLocale en_GB
+            xcrun simctl terminate "$UDID" com.jonisuominen.pilke >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" com.jonisuominen.pilke -PilkeScreenshotDemo YES -PilkeTab "$2" \
+              -PilkeOpen "${4:-none}" -AppleLanguages "(en-GB)" -AppleLocale en_GB
             sleep 8
             xcrun simctl io "$UDID" screenshot "screenshots/raw/$1.png"
           }
@@ -102,11 +102,11 @@ jobs:
           TEST_RUNNER_WIDGET_SNAPSHOT_DIR: ${{ github.workspace }}/screenshots/widgets
         run: |
           xcodebuild test \
-            -project Readout.xcodeproj \
-            -scheme Readout \
+            -project Pilke.xcodeproj \
+            -scheme Pilke \
             -destination "id=$UDID" \
             -derivedDataPath build \
-            -only-testing:ReadoutTests/WidgetSnapshotRenderTests/testRenderMarketingWidgets \
+            -only-testing:PilkeTests/WidgetSnapshotRenderTests/testRenderMarketingWidgets \
             -testLanguage en -testRegion GB \
             OURA_BROKER_URL="$OURA_BROKER_URL" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
@@ -154,26 +154,26 @@ jobs:
       - name: Build, install, and capture
         run: |
           xcodebuild build \
-            -project Readout.xcodeproj \
-            -scheme ReadoutWatch \
+            -project Pilke.xcodeproj \
+            -scheme PilkeWatch \
             -configuration Debug \
             -destination "id=$UDID" \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
-          xcrun simctl install "$UDID" build/Build/Products/Debug-watchsimulator/ReadoutWatch.app
+          xcrun simctl install "$UDID" build/Build/Products/Debug-watchsimulator/PilkeWatch.app
           mkdir -p watch
           capture() {  # name, then launch arguments
             name=$1; shift
-            xcrun simctl terminate "$UDID" com.jonisuominen.readout.watchkitapp >/dev/null 2>&1 || true
-            xcrun simctl launch "$UDID" com.jonisuominen.readout.watchkitapp "$@" -AppleLanguages "(en-GB)" -AppleLocale en_GB
+            xcrun simctl terminate "$UDID" com.jonisuominen.pilke.watchkitapp >/dev/null 2>&1 || true
+            xcrun simctl launch "$UDID" com.jonisuominen.pilke.watchkitapp "$@" -AppleLanguages "(en-GB)" -AppleLocale en_GB
             sleep 12
             xcrun simctl io "$UDID" screenshot "watch/$name.png"
           }
-          capture uv -ReadoutScreenshotDemo YES
-          capture below-weather -ReadoutScreenshotDemo YES -ReadoutHideWeather YES
+          capture uv -PilkeScreenshotDemo YES
+          capture below-weather -PilkeScreenshotDemo YES -PilkeHideWeather YES
           # Without sample data: what a new user sees before the phone sends anything.
-          xcrun simctl uninstall "$UDID" com.jonisuominen.readout.watchkitapp
-          xcrun simctl install "$UDID" build/Build/Products/Debug-watchsimulator/ReadoutWatch.app
+          xcrun simctl uninstall "$UDID" com.jonisuominen.pilke.watchkitapp
+          xcrun simctl install "$UDID" build/Build/Products/Debug-watchsimulator/PilkeWatch.app
           capture first-run
 
       - name: Upload screenshots

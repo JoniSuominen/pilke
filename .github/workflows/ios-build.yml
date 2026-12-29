@@ -46,8 +46,8 @@ jobs:
       - name: Build (simulator, no signing)
         run: |
           xcodebuild build \
-            -project Readout.xcodeproj \
-            -scheme Readout \
+            -project Pilke.xcodeproj \
+            -scheme Pilke \
             -destination "id=$SIMULATOR_ID" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
@@ -59,8 +59,8 @@ jobs:
           TEST_RUNNER_WIDGET_SNAPSHOT_DIR: ${{ github.workspace }}/widget-previews
         run: |
           xcodebuild test \
-            -project Readout.xcodeproj \
-            -scheme Readout \
+            -project Pilke.xcodeproj \
+            -scheme Pilke \
             -destination "id=$SIMULATOR_ID" \
             -resultBundlePath TestResults.xcresult \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
@@ -106,8 +106,8 @@ jobs:
           test -n "$UDID"
           xcrun simctl boot "$UDID" || true
           xcodebuild build \
-            -project Readout.xcodeproj \
-            -scheme Readout \
+            -project Pilke.xcodeproj \
+            -scheme Pilke \
             -destination "id=$UDID" \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
@@ -115,7 +115,7 @@ jobs:
           test -n "$APP"
           echo "App bundle: $APP"
           xcrun simctl install "$UDID" "$APP"
-          xcrun simctl launch "$UDID" com.jonisuominen.readout
+          xcrun simctl launch "$UDID" com.jonisuominen.pilke
           sleep 8
           xcrun simctl io "$UDID" screenshot app.png || true
 

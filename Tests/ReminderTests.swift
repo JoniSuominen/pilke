@@ -1,6 +1,6 @@
 import EventKit
 import XCTest
-@testable import Readout
+@testable import Pilke
 
 final class ReminderTests: XCTestCase {
     private let calendar = Calendar.current

@@ -10,10 +10,10 @@ Re-check the answers whenever the app's data handling changes.
 | Field | Answer |
 |---|---|
 | Price | Free, no in-app purchases, no ads |
-| Privacy policy URL | https://github.com/JoniSuominen/readout/blob/main/PRIVACY.md |
-| Support URL | https://github.com/JoniSuominen/readout/issues |
+| Privacy policy URL | https://github.com/JoniSuominen/pilke/blob/main/PRIVACY.md |
+| Support URL | https://github.com/JoniSuominen/pilke/issues |
 | Sign-in required | No. Pilke has no accounts of its own |
-| Export compliance | Uses only exempt encryption (HTTPS and the iOS Keychain). `ITSAppUsesNonExemptEncryption` is `NO` in `Readout/Info.plist`, so App Store Connect does not ask per build |
+| Export compliance | Uses only exempt encryption (HTTPS and the iOS Keychain). `ITSAppUsesNonExemptEncryption` is `NO` in `Pilke/Info.plist`, so App Store Connect does not ask per build |
 | Content rights | Yes, it shows third-party content and has the rights: Open-Meteo data is CC BY 4.0 and credited in the app; Oura data comes from the user's own account |
 | EU trader status (DSA) | Must be declared before EU release. A free app with no monetization is usually a non-trader; decide for yourself |
 
@@ -39,7 +39,7 @@ Answer every content question **None** or **No**, except **Health or Wellness To
 - The app is iPhone only (`TARGETED_DEVICE_FAMILY: "1"`), so 6.9-inch iPhone screenshots are enough. App Store Connect scales them for smaller iPhones.
 - The Apple Watch app needs its own watch screenshots. The workflow's `watch-screenshots` artifact holds plain captures.
 - Run the **App Store screenshots** workflow from the Actions tab. Its `app-store-screenshots` artifact holds captioned 1320 x 2868 images in `app-store/` and the plain simulator captures in `raw/`.
-- The workflow launches a Debug build with `-ReadoutScreenshotDemo YES`, which fills the app with sample data (`Readout/ScreenshotDemo.swift`). Release builds do not contain it.
+- The workflow launches a Debug build with `-PilkeScreenshotDemo YES`, which fills the app with sample data (`Pilke/ScreenshotDemo.swift`). Release builds do not contain it.
 - Captions are in `Scripts/compose-app-store-images.py`. Keep them to what the app does. No device frames or prices.
 
 ## Notes for App Review (paste and adjust)

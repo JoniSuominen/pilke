@@ -41,9 +41,9 @@ jobs:
       - name: Upload unsigned device build
         uses: actions/upload-artifact@v4
         with:
-          name: readout-iphone-unsigned-${{ github.sha }}
+          name: pilke-iphone-unsigned-${{ github.sha }}
           path: |
-            build/iphone-artifacts/Readout.xcarchive.zip
+            build/iphone-artifacts/Pilke.xcarchive.zip
             build/iphone-artifacts/SHA256SUMS
             build/iphone-artifacts/BUILD_INFO.json
             build/iphone-artifacts/INSTALLING.md
